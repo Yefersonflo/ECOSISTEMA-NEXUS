@@ -248,10 +248,15 @@ def generar_xlsx(encabezado: EncabezadoTRD, items: Iterable[ItemTRD]) -> BytesIO
     # 3. Bloque de Responsables / Firmas (Fila 33 + delta)
     r_firmas = 33 + delta
 
-    # Descombinar y re-combinar para acomodar 3 firmas en lugar de 2
+    # Descombinar rangos y limpiar MergedCell huérfanas que openpyxl deja tras insert_rows
+    from openpyxl.cell.cell import MergedCell
     for m in list(ws.merged_cells.ranges):
-        if m.min_row <= r_firmas + 3 and m.max_row >= r_firmas and m.min_col <= 13:
+        if m.min_row <= r_firmas + 6 and m.max_row >= r_firmas and m.min_col <= 13:
             ws.unmerge_cells(str(m))
+    for r_limp in range(r_firmas, r_firmas + 7):
+        for c_limp in range(1, 14):
+            if isinstance(ws._cells.get((r_limp, c_limp)), MergedCell):
+                del ws._cells[(r_limp, c_limp)]
     
     from openpyxl.styles import PatternFill
     fill_gris = PatternFill(start_color="D9D9D9", end_color="D9D9D9", fill_type="solid")
@@ -279,11 +284,9 @@ def generar_xlsx(encabezado: EncabezadoTRD, items: Iterable[ItemTRD]) -> BytesIO
             ws.cell(row=r_firmas, column=col).border = Border(left=thin, right=thin, top=thin, bottom=thin)
 
     # Limpiar fila +3 (antigua fila de Firma en la plantilla)
-    from openpyxl.cell.cell import MergedCell
     for col in range(1, 14):
         c_limpiar = ws.cell(row=r_firmas + 3, column=col)
-        if not isinstance(c_limpiar, MergedCell):
-            c_limpiar.value = ""
+        c_limpiar.value = ""
         c_limpiar.border = Border()
 
     # Nombres y Cargos (cajas blancas con bordes, sin fila de Firma)
