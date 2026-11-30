@@ -87,6 +87,12 @@ def generar_xlsx(encabezado: EncabezadoTRD, items: Iterable[ItemTRD]) -> BytesIO
     delta = max(0, n_items - filas_base_plantilla)
 
     if delta > 0:
+        # Guardar alturas de filas >= 32 (firmas, fechas e instructivo) porque openpyxl no las desplaza
+        alturas_inferiores = {
+            r_old: ws.row_dimensions[r_old].height
+            for r_old in range(32, ws.max_row + 1)
+            if ws.row_dimensions[r_old].height is not None
+        }
         # Desplazar celdas combinadas de firmas, fechas e instructivo
         for m in list(ws.merged_cells.ranges):
             if m.min_row >= 32:
@@ -95,6 +101,10 @@ def generar_xlsx(encabezado: EncabezadoTRD, items: Iterable[ItemTRD]) -> BytesIO
                 ws.merge_cells(start_row=r_min + delta, start_column=c_min,
                                end_row=r_max + delta, end_column=c_max)
         ws.insert_rows(32, delta)
+        for r_clear in range(32, ws.max_row + 1):
+            ws.row_dimensions[r_clear].height = None
+        for r_old, h_old in alturas_inferiores.items():
+            ws.row_dimensions[r_old + delta].height = h_old
 
     thin = Side(style="thin", color="000000")
 
