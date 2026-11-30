@@ -32,6 +32,7 @@ class ItemTRD(models.Model):
     nombre = models.CharField(max_length=500)
     soporte_papel = models.BooleanField(default=False)
     soporte_electronico = models.BooleanField(default=False)
+    es_subtitulo = models.BooleanField(default=False)
     extensiones = models.CharField(max_length=200, blank=True)
     retencion_gestion = models.IntegerField(null=True, blank=True)
     retencion_central = models.IntegerField(null=True, blank=True)
@@ -49,6 +50,7 @@ class ItemTRD(models.Model):
             "nombre": self.nombre,
             "soporte_papel": self.soporte_papel,
             "soporte_electronico": self.soporte_electronico,
+            "es_subtitulo": self.es_subtitulo,
             "extensiones": self.extensiones,
             "retencion_gestion": self.retencion_gestion,
             "retencion_central": self.retencion_central,

@@ -406,7 +406,9 @@
                                                     <span class="w-6 h-6 rounded-md bg-blue-100 text-comfaBlue inline-flex items-center justify-center text-[10px] font-black" x-text="tIdx + 1"></span>
                                                 </td>
                                                 <td class="py-2 px-3 align-middle">
-                                                    <input type="text" x-model="tipo.nombre" class="w-full px-2 py-1 bg-transparent hover:bg-white focus:bg-white border border-transparent hover:border-slate-300 focus:border-comfaBlue rounded-lg font-bold text-slate-800 text-xs outline-none">
+                                                    <input type="text" x-model="tipo.nombre"
+                                                           :class="tipo.es_subtitulo ? 'underline italic font-bold text-slate-900 bg-indigo-50/50' : 'font-bold text-slate-800'"
+                                                           class="w-full px-2 py-1 bg-transparent hover:bg-white focus:bg-white border border-transparent hover:border-slate-300 focus:border-comfaBlue rounded-lg text-xs outline-none transition-all">
                                                 </td>
                                                 <td class="py-2 px-3 align-middle text-center">
                                                     <div class="inline-flex items-center justify-center gap-2">
@@ -417,6 +419,10 @@
                                                         <label class="inline-flex items-center gap-1 text-[11px] font-black text-slate-700 cursor-pointer">
                                                              <input type="checkbox" x-model="tipo.soporte_electronico" class="w-4 h-4 accent-comfaBlue rounded">
                                                             <span>Elec.</span>
+                                                        </label>
+                                                        <label class="inline-flex items-center gap-1 text-[11px] font-black text-indigo-700 cursor-pointer ml-1">
+                                                             <input type="checkbox" x-model="tipo.es_subtitulo" class="w-4 h-4 accent-indigo-600 rounded">
+                                                            <span>Subtítulo</span>
                                                         </label>
                                                         <input type="text" x-show="tipo.soporte_electronico" x-model="tipo.extensiones" placeholder=".pdf" class="w-14 px-1 py-0.5 text-[10px] border border-slate-300 rounded bg-white font-mono">
                                                     </div>
@@ -591,7 +597,9 @@
                                                         <span class="w-5 h-5 rounded-md bg-blue-100 text-comfaBlue inline-flex items-center justify-center text-[10px] font-black" x-text="idx + 1"></span>
                                                     </td>
                                                     <td class="py-2 px-3 align-middle">
-                                                        <input type="text" x-model="tipo.nombre" class="w-full px-2.5 py-1.5 bg-transparent hover:bg-white focus:bg-white border border-transparent hover:border-slate-300 focus:border-comfaBlue rounded-lg font-bold text-slate-800 text-xs outline-none shadow-sm transition-all">
+                                                        <input type="text" x-model="tipo.nombre"
+                                                               :class="tipo.es_subtitulo ? 'underline italic font-bold text-slate-900 bg-indigo-50/50' : 'font-bold text-slate-800'"
+                                                               class="w-full px-2.5 py-1.5 bg-transparent hover:bg-white focus:bg-white border border-transparent hover:border-slate-300 focus:border-comfaBlue rounded-lg text-xs outline-none shadow-sm transition-all">
                                                     </td>
                                                     <td class="py-2 px-3 align-middle text-center">
                                                         <div class="inline-flex items-center justify-center gap-2">
@@ -602,6 +610,10 @@
                                                             <label class="inline-flex items-center gap-1 text-[11px] font-black text-slate-700 cursor-pointer">
                                                                 <input type="checkbox" x-model="tipo.soporte_electronico" class="w-4 h-4 accent-comfaBlue rounded cursor-pointer">
                                                                 <span>Elec.</span>
+                                                            </label>
+                                                            <label class="inline-flex items-center gap-1 text-[11px] font-black text-indigo-700 cursor-pointer ml-1">
+                                                                <input type="checkbox" x-model="tipo.es_subtitulo" class="w-4 h-4 accent-indigo-600 rounded cursor-pointer">
+                                                                <span>Subtítulo</span>
                                                             </label>
                                                             <input type="text" x-show="tipo.soporte_electronico" x-model="tipo.extensiones" placeholder=".pdf" class="w-16 px-1.5 py-0.5 text-[10px] border border-slate-300 rounded bg-white font-mono">
                                                         </div>
@@ -1041,9 +1053,10 @@
                                             <div class="bg-slate-50 border border-slate-200 hover:border-blue-300 rounded-xl p-2.5 flex items-center justify-between gap-2 shadow-2xs transition-colors">
                                                 <div class="min-w-0 flex items-center gap-1.5">
                                                     <span class="text-comfaBlue font-black text-xs mr-0.5">{{ forloop.counter }}.</span>
-                                                    <span class="text-xs font-bold text-slate-800 truncate" title="{{ td.nombre }}">{{ td.nombre }}</span>
+                                                    <span class="text-xs font-bold text-slate-800 truncate {% if td.es_subtitulo %}underline italic text-indigo-950 font-black{% endif %}" title="{{ td.nombre }}">{{ td.nombre }}</span>
                                                 </div>
                                                 <div class="flex items-center gap-1 shrink-0">
+                                                    {% if td.es_subtitulo %}<span class="px-1.5 py-0.5 bg-indigo-100 text-indigo-800 rounded text-[9px] font-black uppercase">Subtítulo</span>{% endif %}
                                                     {% if td.soporte_papel %}<span class="px-1.5 py-0.5 bg-white border border-slate-200 text-slate-600 rounded text-[9px] font-black uppercase">Papel</span>{% endif %}
                                                     {% if td.soporte_electronico %}<span class="px-1.5 py-0.5 bg-blue-100 text-comfaBlue rounded text-[9px] font-black uppercase font-mono">{{td.extensiones|default:'Elec'}}</span>{% endif %}
                                                     <button type="button" @click='abrirModalEditarItem({{ td.to_json|safe }})' class="text-slate-400 hover:text-comfaBlue p-1 cursor-pointer" title="Editar tipo"><i class="fas fa-pen text-[10px]"></i></button>
@@ -1061,11 +1074,12 @@
 
                                         <!-- Formulario Rápido Directo para Agregar Tipo Documental a la Subserie -->
                                         {% if sub_item.subserie.id %}
-                                        <form method="post" action="/trd/{{ enc_id }}/item/{{ sub_item.subserie.id }}/agregar_tipo" class="pt-3 border-t border-slate-100 flex flex-wrap sm:flex-nowrap items-center gap-2">
+                                        <form method="post" action="/trd/{{ enc_id }}/item/{{ sub_item.subserie.id }}/agregar_tipo" class="pt-3 border-t border-slate-100 flex flex-wrap sm:flex-nowrap items-center gap-2" x-data="{ elec: false, subtitulo: false }">
 {% csrf_token %}
                                             <div class="relative flex-1 min-w-[180px]">
                                                 <input type="text" name="nombre" placeholder="➕ Escribe un Tipo Documental y pulsa Enter..." required
-                                                       class="w-full px-3 py-2 bg-slate-50 focus:bg-white border border-slate-300 focus:border-comfaBlue rounded-xl text-xs font-bold text-slate-800 placeholder-slate-400 outline-none shadow-2xs">
+                                                       :class="subtitulo ? 'underline italic font-bold text-slate-900 bg-indigo-50/40' : 'font-bold text-slate-800'"
+                                                       class="w-full px-3 py-2 bg-slate-50 focus:bg-white border border-slate-300 focus:border-comfaBlue rounded-xl text-xs placeholder-slate-400 outline-none shadow-2xs transition-all">
                                             </div>
                                             <div class="flex items-center gap-2 shrink-0 bg-slate-50 px-2.5 py-1.5 border border-slate-200 rounded-xl">
                                                 <label class="inline-flex items-center gap-1 text-[11px] font-black text-slate-700 cursor-pointer">
@@ -1075,6 +1089,10 @@
                                                 <label class="inline-flex items-center gap-1 text-[11px] font-black text-slate-700 cursor-pointer">
                                                     <input type="checkbox" name="soporte_electronico" value="1" x-model="elec" class="w-3.5 h-3.5 accent-comfaBlue rounded">
                                                     <span>Elec.</span>
+                                                </label>
+                                                <label class="inline-flex items-center gap-1 text-[11px] font-black text-indigo-700 cursor-pointer ml-1">
+                                                    <input type="checkbox" name="es_subtitulo" value="1" x-model="subtitulo" class="w-3.5 h-3.5 accent-indigo-600 rounded">
+                                                    <span>Subtítulo</span>
                                                 </label>
                                                 <input type="text" x-show="elec" name="extensiones" value=".pdf" placeholder=".pdf" class="w-12 px-1 py-0.5 text-[10px] border border-slate-300 rounded font-mono">
                                             </div>
@@ -1106,9 +1124,10 @@
                              <div class="bg-slate-50 border border-slate-200 hover:border-blue-300 rounded-xl p-3 flex items-center justify-between gap-2 shadow-xs transition-all">
                                  <div class="min-w-0 flex items-center gap-2">
                                      <span class="w-5 h-5 rounded-md bg-blue-100 text-comfaBlue flex items-center justify-center text-[10px] font-black shrink-0">{{ forloop.counter }}</span>
-                                     <span class="text-xs font-bold text-slate-800 truncate" title="{{ td.nombre }}">{{ td.nombre }}</span>
+                                     <span class="text-xs font-bold text-slate-800 truncate {% if td.es_subtitulo %}underline italic text-indigo-950 font-black{% endif %}" title="{{ td.nombre }}">{{ td.nombre }}</span>
                                  </div>
                                  <div class="flex items-center gap-1 shrink-0">
+                                     {% if td.es_subtitulo %}<span class="px-1.5 py-0.5 bg-indigo-100 text-indigo-800 rounded text-[9px] font-black uppercase">Subtítulo</span>{% endif %}
                                      {% if td.soporte_papel %}<span class="px-1.5 py-0.5 bg-slate-200 text-slate-700 rounded text-[9px] font-black">PAPEL</span>{% endif %}
                                      {% if td.soporte_electronico %}<span class="px-1.5 py-0.5 bg-blue-100 text-blue-700 rounded text-[9px] font-black">{{td.extensiones|default:'ELEC'}}</span>{% endif %}
                                      <button type="button" @click='abrirModalEditarItem({{ td.to_json|safe }})' class="text-slate-400 hover:text-indigo-600 p-1.5 cursor-pointer" title="Editar tipo"><i class="fas fa-pen text-xs"></i></button>
@@ -1126,11 +1145,12 @@
 
                          <!-- Formulario Rápido Directo para Agregar Tipo Documental a la Serie -->
                          {% if nodo.serie.id %}
-                         <form method="post" action="/trd/{{ enc_id }}/item/{{ nodo.serie.id }}/agregar_tipo" class="pt-2 border-t border-slate-100 flex flex-wrap sm:flex-nowrap items-center gap-2">
+                         <form method="post" action="/trd/{{ enc_id }}/item/{{ nodo.serie.id }}/agregar_tipo" class="pt-2 border-t border-slate-100 flex flex-wrap sm:flex-nowrap items-center gap-2" x-data="{ elec: false, subtitulo: false }">
 {% csrf_token %}
                              <div class="relative flex-1 min-w-[180px]">
                                  <input type="text" name="nombre" placeholder="➕ Escribe un Tipo Documental para esta Serie y pulsa Enter..." required
-                                        class="w-full px-3 py-1.5 bg-slate-50 focus:bg-white border border-slate-300 focus:border-comfaBlue rounded-xl text-xs font-bold text-slate-800 placeholder-slate-400 outline-none shadow-2xs">
+                                        :class="subtitulo ? 'underline italic font-bold text-slate-900 bg-indigo-50/40' : 'font-bold text-slate-800'"
+                                        class="w-full px-3 py-1.5 bg-slate-50 focus:bg-white border border-slate-300 focus:border-comfaBlue rounded-xl text-xs placeholder-slate-400 outline-none shadow-2xs transition-all">
                              </div>
                              <div class="flex items-center gap-2 shrink-0 bg-slate-50 px-2 py-1 border border-slate-200 rounded-xl">
                                  <label class="inline-flex items-center gap-1 text-[11px] font-black text-slate-700 cursor-pointer">
@@ -1140,6 +1160,10 @@
                                  <label class="inline-flex items-center gap-1 text-[11px] font-black text-slate-700 cursor-pointer">
                                      <input type="checkbox" name="soporte_electronico" value="1" x-model="elec" class="w-3.5 h-3.5 accent-comfaBlue rounded">
                                      <span>Elec.</span>
+                                 </label>
+                                 <label class="inline-flex items-center gap-1 text-[11px] font-black text-indigo-700 cursor-pointer ml-1">
+                                     <input type="checkbox" name="es_subtitulo" value="1" x-model="subtitulo" class="w-3.5 h-3.5 accent-indigo-600 rounded">
+                                     <span>Subtítulo</span>
                                  </label>
                                  <input type="text" x-show="elec" name="extensiones" value=".pdf" placeholder=".pdf" class="w-12 px-1 py-0.5 text-[10px] border border-slate-300 rounded font-mono">
                              </div>
@@ -1308,7 +1332,11 @@
                                     <td class="py-1.5 px-4 pl-14 text-xs font-medium text-slate-700 border-r border-slate-200">
                                         <div class="flex items-center gap-1.5">
                                             <span class="text-slate-400 text-xs">&bull;</span>
-                                            <span>{{ td.nombre }}</span>
+                                            {% if td.es_subtitulo %}
+                                                <span class="underline italic font-bold text-indigo-950">{{ td.nombre }}</span>
+                                            {% else %}
+                                                <span>{{ td.nombre }}</span>
+                                            {% endif %}
                                         </div>
                                     </td>
                                     <td class="py-1.5 px-2 text-center border-r border-slate-200 text-[9px] font-bold">
@@ -1340,7 +1368,11 @@
                                     <td class="py-1.5 px-4 pl-12 text-xs font-medium text-slate-700 border-r border-slate-200">
                                         <div class="flex items-center gap-1.5">
                                             <span class="text-slate-400 text-xs">&bull;</span>
-                                            <span>{{ td.nombre }}</span>
+                                            {% if td.es_subtitulo %}
+                                                <span class="underline italic font-bold text-indigo-950">{{ td.nombre }}</span>
+                                            {% else %}
+                                                <span>{{ td.nombre }}</span>
+                                            {% endif %}
                                         </div>
                                     </td>
                                     <td class="py-1.5 px-2 text-center border-r border-slate-200 text-[9px] font-bold">
@@ -1416,7 +1448,9 @@
                             </div>
                             <div :class="edit_nivel !== 'TIPO DOCUMENTAL' ? 'md:col-span-8' : 'md:col-span-12'">
                                 <label class="text-xs font-black text-slate-700 uppercase tracking-wider mb-2 flex items-center gap-1.5">Nombre <span class="text-comfaRed">*</span></label>
-                                <input type="text" name="nombre" x-model="edit_nombre" required class="w-full px-4 py-3 bg-white border-2 border-slate-300 rounded-xl text-sm font-bold text-slate-800 placeholder-slate-400 placeholder:font-normal hover:border-slate-400 focus:border-comfaBlue focus:ring-4 focus:ring-blue-100 outline-none transition-all">
+                                <input type="text" name="nombre" x-model="edit_nombre" required
+                                       :class="edit_subtitulo && edit_nivel === 'TIPO DOCUMENTAL' ? 'underline italic font-bold text-slate-900 bg-indigo-50/50' : 'font-bold text-slate-800'"
+                                       class="w-full px-4 py-3 bg-white border-2 border-slate-300 rounded-xl text-sm placeholder-slate-400 placeholder:font-normal hover:border-slate-400 focus:border-comfaBlue focus:ring-4 focus:ring-blue-100 outline-none transition-all">
                             </div>
                         </div>
 
@@ -1430,6 +1464,13 @@
                                 <label class="inline-flex items-center gap-1 text-[11px] font-black text-slate-700 cursor-pointer ml-1">
                                     <input type="checkbox" name="soporte_electronico" value="1" x-model="edit_elec" class="w-4 h-4 accent-indigo-600 rounded">
                                     <span>Elec.</span>
+                                </label>
+                            </div>
+                            <div x-show="edit_nivel === 'TIPO DOCUMENTAL'">
+                                <span class="text-[9px] font-black text-indigo-600 uppercase tracking-wider block mb-1">Formato Especial</span>
+                                <label class="inline-flex items-center gap-1 text-[11px] font-black text-indigo-700 cursor-pointer">
+                                    <input type="checkbox" name="es_subtitulo" value="1" x-model="edit_subtitulo" class="w-4 h-4 accent-indigo-600 rounded">
+                                    <span>Subtítulo</span>
                                 </label>
                             </div>
                             <div>
@@ -1597,13 +1638,16 @@
                                 <div class="space-y-1.5 max-h-36 overflow-y-auto">
                                     <template x-for="(td, tIdx) in modalSub_tipos" :key="tIdx">
                                         <div class="bg-white border border-slate-200 rounded-lg p-2 flex items-center justify-between gap-2 shadow-xs">
-                                            <span class="text-xs font-bold text-slate-800 truncate" x-text="(tIdx + 1) + '. ' + td.nombre"></span>
+                                            <span class="text-xs truncate" :class="td.es_subtitulo ? 'underline italic font-bold text-slate-900' : 'font-bold text-slate-800'" x-text="(tIdx + 1) + '. ' + td.nombre"></span>
                                             <div class="flex items-center gap-1 shrink-0">
                                                 <label class="inline-flex items-center gap-1 text-[10px] font-black text-slate-600 cursor-pointer">
                                                     <input type="checkbox" x-model="td.soporte_papel" class="w-3.5 h-3.5 accent-comfaBlue rounded"> Papel
                                                 </label>
                                                 <label class="inline-flex items-center gap-1 text-[10px] font-black text-slate-600 cursor-pointer ml-1">
                                                     <input type="checkbox" x-model="td.soporte_electronico" class="w-3.5 h-3.5 accent-comfaBlue rounded"> Elec.
+                                                </label>
+                                                <label class="inline-flex items-center gap-1 text-[10px] font-black text-indigo-700 cursor-pointer ml-1">
+                                                    <input type="checkbox" x-model="td.es_subtitulo" class="w-3.5 h-3.5 accent-indigo-600 rounded"> Subtítulo
                                                 </label>
                                                 <input type="text" x-show="td.soporte_electronico" x-model="td.extensiones" placeholder=".pdf" class="w-14 px-1.5 py-0.5 text-[10px] border border-slate-300 rounded bg-white font-mono ml-1">
                                                 <button type="button" @click="eliminarTipoDeModalSub(tIdx)" class="text-slate-400 hover:text-comfaRed p-1 cursor-pointer ml-1" title="Quitar tipo">
@@ -2003,6 +2047,7 @@ function formTRDData() {
         edit_rep: '',
         edit_proc: '',
         edit_nivel: '',
+        edit_subtitulo: false,
 
         // Estado del Modal para Agregar Subserie Directa
         mostrarModalNuevaSubserieDirecta: false,
@@ -2073,6 +2118,7 @@ function formTRDData() {
                 nombre: val,
                 soporte_papel: false,
                 soporte_electronico: false,
+                es_subtitulo: false,
                 extensiones: ''
             });
             this.modalSub_nuevoTipoDoc = '';
@@ -2106,6 +2152,7 @@ function formTRDData() {
             this.edit_rep = item.reproduccion_tecnica || '';
             this.edit_proc = item.procedimiento || '';
             this.edit_nivel = item.nivel || 'REGISTRO';
+            this.edit_subtitulo = !!item.es_subtitulo;
             this.mostrarModalEditar = true;
         },
 
@@ -2122,6 +2169,7 @@ function formTRDData() {
             this.edit_rep = rep || '';
             this.edit_proc = proc || '';
             this.edit_nivel = nivel || 'REGISTRO';
+            this.edit_subtitulo = false;
             this.mostrarModalEditar = true;
         },
 
@@ -2249,6 +2297,7 @@ function formTRDData() {
                 nombre: val,
                 soporte_papel: false,
                 soporte_electronico: false,
+                es_subtitulo: false,
                 extensiones: ''
             });
             this.subForm_nuevoTipoDoc = '';
@@ -2370,6 +2419,7 @@ function formTRDData() {
                 nombre: val,
                 soporte_papel: false,
                 soporte_electronico: false,
+                es_subtitulo: false,
                 extensiones: ''
             });
             this.nuevoTipoDoc = '';

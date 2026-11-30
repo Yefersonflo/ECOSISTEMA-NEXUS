@@ -66,6 +66,7 @@ def crear_nueva_version(request, enc_id):
                 nombre=item.nombre,
                 soporte_papel=item.soporte_papel,
                 soporte_electronico=item.soporte_electronico,
+                es_subtitulo=getattr(item, 'es_subtitulo', False),
                 extensiones=item.extensiones,
                 retencion_gestion=item.retencion_gestion,
                 retencion_central=item.retencion_central,
@@ -197,7 +198,8 @@ def crear_item(request, enc_id):
             if not td_nom: continue
             td_elec = bool(td_data.get("soporte_electronico", False))
             td_papel = bool(td_data.get("soporte_papel", False))
-            if not td_papel and not td_elec:
+            td_sub = bool(td_data.get("es_subtitulo", False))
+            if not td_papel and not td_elec and not td_sub:
                 td_papel = True
             td_ext = str(td_data.get("extensiones", "")).strip() if td_elec else ""
             existente_td = ItemTRD.objects.filter(encabezado=encabezado, parent_id=sub_item.id, nombre=td_nom, nivel="TIPO DOCUMENTAL").first()
@@ -205,6 +207,7 @@ def crear_item(request, enc_id):
                 existente_td.soporte_papel = td_papel
                 existente_td.soporte_electronico = td_elec
                 existente_td.extensiones = td_ext
+                existente_td.es_subtitulo = td_sub
                 existente_td.save()
             else:
                 max_ord_sub += 1
@@ -215,7 +218,8 @@ def crear_item(request, enc_id):
                     soporte_electronico=td_elec,
                     extensiones=td_ext,
                     disposicion_final="C",
-                    orden=max_ord_sub
+                    orden=max_ord_sub,
+                    es_subtitulo=td_sub
                 )
             
     max_ord_serie = ItemTRD.objects.filter(parent_id=serie.id, nivel="TIPO DOCUMENTAL").aggregate(Max('orden'))['orden__max'] or 0
@@ -224,7 +228,8 @@ def crear_item(request, enc_id):
         if not td_nom: continue
         td_elec = bool(td_data.get("soporte_electronico", False))
         td_papel = bool(td_data.get("soporte_papel", False))
-        if not td_papel and not td_elec:
+        td_sub = bool(td_data.get("es_subtitulo", False))
+        if not td_papel and not td_elec and not td_sub:
             td_papel = True
         td_ext = str(td_data.get("extensiones", "")).strip() if td_elec else ""
         existente_td = ItemTRD.objects.filter(encabezado=encabezado, parent_id=serie.id, nombre=td_nom, nivel="TIPO DOCUMENTAL").first()
@@ -232,6 +237,7 @@ def crear_item(request, enc_id):
             existente_td.soporte_papel = td_papel
             existente_td.soporte_electronico = td_elec
             existente_td.extensiones = td_ext
+            existente_td.es_subtitulo = td_sub
             existente_td.save()
         else:
             max_ord_serie += 1
@@ -242,7 +248,8 @@ def crear_item(request, enc_id):
                 soporte_electronico=td_elec,
                 extensiones=td_ext,
                 disposicion_final="C",
-                orden=max_ord_serie
+                orden=max_ord_serie,
+                es_subtitulo=td_sub
             )
         
     try:
@@ -282,7 +289,7 @@ def agregar_subserie_directa(request, enc_id, serie_id):
     sub_elec = request.POST.get("soporte_electronico") in ("1", "true", "on")
     sub_ext = request.POST.get("extensiones", "").strip() if sub_elec else ""
     
-    ItemTRD.objects.create(
+    nueva_sub = ItemTRD.objects.create(
         encabezado=encabezado, parent_id=serie.id, codigo=sub_cod, nombre=sub_nom, nivel="SUBSERIE",
         soporte_papel=request.POST.get("soporte_papel") in ("1", "true", "on"),
         soporte_electronico=sub_elec,
@@ -294,6 +301,30 @@ def agregar_subserie_directa(request, enc_id, serie_id):
         procedimiento=request.POST.get("procedimiento", "").strip(),
         orden=(ItemTRD.objects.filter(parent_id=serie.id, nivel="SUBSERIE").aggregate(Max("orden"))["orden__max"] or 0) + 1
     )
+    
+    tipos_json_raw = request.POST.get("tipos_json", "")
+    if tipos_json_raw:
+        try:
+            tipos_lista = json.loads(tipos_json_raw)
+            for t_idx, td in enumerate(tipos_lista):
+                t_nom = str(td.get("nombre", "")).strip()
+                if not t_nom: continue
+                t_papel = bool(td.get("soporte_papel", False))
+                t_elec = bool(td.get("soporte_electronico", False))
+                t_sub = bool(td.get("es_subtitulo", False))
+                if not t_papel and not t_elec and not t_sub:
+                    t_papel = True
+                t_ext = str(td.get("extensiones", "")).strip() if t_elec else ""
+                ItemTRD.objects.create(
+                    encabezado=encabezado, parent_id=nueva_sub.id,
+                    codigo=f"{sub_cod}.{t_idx + 1}",
+                    nombre=t_nom, nivel="TIPO DOCUMENTAL",
+                    soporte_papel=t_papel, soporte_electronico=t_elec,
+                    extensiones=t_ext, disposicion_final="C",
+                    orden=t_idx + 1, es_subtitulo=t_sub
+                )
+        except Exception:
+            pass
     
     messages.success(request, f"Subserie '{sub_nom}' agregada exitosamente.")
     return redirect('trd:editar_trd', enc_id=enc_id)
@@ -314,7 +345,8 @@ def agregar_tipo_documental(request, enc_id, padre_id):
     
     sig_orden = (ItemTRD.objects.filter(parent_id=padre.id, nivel="TIPO DOCUMENTAL").aggregate(Max("orden"))["orden__max"] or 0) + 1
     td_papel = request.POST.get("soporte_papel") in ("1", "true", "on")
-    if not td_papel and not td_elec:
+    td_sub = request.POST.get("es_subtitulo") in ("1", "true", "on")
+    if not td_papel and not td_elec and not td_sub:
         td_papel = True
     ItemTRD.objects.create(
         encabezado=encabezado, parent_id=padre.id, codigo=f"{padre.codigo}.{sig_orden}", nombre=td_nom, nivel="TIPO DOCUMENTAL",
@@ -322,7 +354,8 @@ def agregar_tipo_documental(request, enc_id, padre_id):
         soporte_electronico=td_elec,
         extensiones=td_ext,
         disposicion_final="C",
-        orden=sig_orden
+        orden=sig_orden,
+        es_subtitulo=td_sub
     )
     
     messages.success(request, f"Tipo documental '{td_nom}' agregado.")
@@ -338,7 +371,7 @@ def editar_campo_inline(request, enc_id, item_id):
         valor = request.POST.get("valor", "").strip()
         if campo in ("retencion_gestion", "retencion_central", "orden"):
             setattr(item, campo, _entero(valor))
-        elif campo in ("soporte_papel", "soporte_electronico"):
+        elif campo in ("soporte_papel", "soporte_electronico", "es_subtitulo"):
             setattr(item, campo, valor.lower() in ("true", "1", "yes"))
         elif campo == "disposicion_final":
             setattr(item, campo, normalizar_disposicion(valor))
@@ -355,6 +388,7 @@ def editar_campo_inline(request, enc_id, item_id):
             
         item.soporte_papel = request.POST.get("soporte_papel") in ("1", "true", "on")
         item.soporte_electronico = request.POST.get("soporte_electronico") in ("1", "true", "on")
+        item.es_subtitulo = request.POST.get("es_subtitulo") in ("1", "true", "on")
         item.extensiones = request.POST.get("extensiones", "").strip() if item.soporte_electronico else ""
         
         if not is_tipo_doc:

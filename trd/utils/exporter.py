@@ -13,6 +13,7 @@ from typing import Iterable
 import openpyxl
 from openpyxl.cell.rich_text import CellRichText, TextBlock
 from openpyxl.cell.text import InlineFont
+from openpyxl.drawing.image import Image
 from openpyxl.styles import Alignment, Border, Font, Side
 
 from .dataclasses_models import (
@@ -96,6 +97,7 @@ def generar_xlsx(encabezado: EncabezadoTRD, items: Iterable[ItemTRD]) -> BytesIO
 
     font_bold = Font(name="Tahoma", size=8, bold=True)
     font_normal = Font(name="Tahoma", size=8, bold=False)
+    font_subtitulo = Font(name="Tahoma", size=8, bold=False, italic=True, underline="single")
 
     align_center = Alignment(horizontal="center", vertical="center", wrap_text=True)
     align_left = Alignment(horizontal="left", vertical="center", wrap_text=True)
@@ -150,7 +152,12 @@ def generar_xlsx(encabezado: EncabezadoTRD, items: Iterable[ItemTRD]) -> BytesIO
         nom = ("    " + nom_fmt) if item.nivel == NIVEL_TIPO else nom_fmt
 
         cB = ws.cell(row=r, column=2, value=nom)
-        cB.font = font_bold if item.nivel in (NIVEL_SERIE, NIVEL_SUBSERIE) else font_normal
+        if item.nivel in (NIVEL_SERIE, NIVEL_SUBSERIE):
+            cB.font = font_bold
+        elif getattr(item, 'es_subtitulo', False):
+            cB.font = font_subtitulo
+        else:
+            cB.font = font_normal
         cB.alignment = align_left
 
         # Columna D: Soporte Papel
@@ -341,6 +348,26 @@ def generar_xlsx(encabezado: EncabezadoTRD, items: Iterable[ItemTRD]) -> BytesIO
     ws.cell(row=r_firmas + 5, column=3, value=encabezado.fecha_aprobacion or "-")
     ws.cell(row=r_firmas + 6, column=1, value="Versión de Tabla:")
     ws.cell(row=r_firmas + 6, column=3, value=encabezado.fecha_convalidacion or "-")
+
+    # 4. Asegurar el logo VIGILADO Supersubsidio en la posición y tamaño correctos (sin deformarse)
+    logo_vigilado_path = ASSETS / "vigilado_supersubsidio.png"
+    if logo_vigilado_path.exists():
+        nuevas_imagenes = []
+        for im in ws._images:
+            col_idx = None
+            if hasattr(im.anchor, "_from") and hasattr(im.anchor._from, "col"):
+                col_idx = im.anchor._from.col
+            elif isinstance(im.anchor, str):
+                col_idx = 13 if im.anchor.startswith("N") else 0
+            if col_idx != 13:
+                nuevas_imagenes.append(im)
+        ws._images = nuevas_imagenes
+
+        img_vigilado = Image(str(logo_vigilado_path))
+        # Dimensiones proporcionales basadas en el PDF oficial (28px de ancho x 140px de alto)
+        img_vigilado.width = 28
+        img_vigilado.height = 140
+        ws.add_image(img_vigilado, f"N{r_firmas}")
 
     flujo = BytesIO()
     wb.save(flujo)

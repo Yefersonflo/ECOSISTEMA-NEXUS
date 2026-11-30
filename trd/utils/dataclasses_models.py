@@ -146,6 +146,7 @@ class ItemTRD:
     parent_id: Optional[int] = None
     orden: int = 0
     id: Optional[int] = None
+    es_subtitulo: bool = False
 
     @property
     def disposicion_nombre(self) -> str:
@@ -187,6 +188,7 @@ class ItemTRD:
             "procedimiento": self.procedimiento,
             "parent_id": self.parent_id,
             "orden": self.orden,
+            "es_subtitulo": self.es_subtitulo,
         }
 
     def validar(self) -> "ItemTRD":

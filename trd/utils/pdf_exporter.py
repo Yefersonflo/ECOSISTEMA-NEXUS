@@ -99,24 +99,30 @@ _FUENTES_WINDOWS = (
 )
 
 
-def _registrar_fuentes() -> tuple[str, str]:
+def _registrar_fuentes() -> tuple[str, str, str]:
     """Usa Tahoma si el equipo la tiene (idéntico a Excel); si no, Arial o Helvetica."""
+    cursiva = "Helvetica-Oblique"
     try:
+        if Path("C:/Windows/Fonts/ariali.ttf").exists():
+            if "Arial-Italic" not in pdfmetrics.getRegisteredFontNames():
+                pdfmetrics.registerFont(TTFont("Arial-Italic", "C:/Windows/Fonts/ariali.ttf"))
+            cursiva = "Arial-Italic"
+
         if Path("C:/Windows/Fonts/tahoma.ttf").exists() and Path("C:/Windows/Fonts/tahomabd.ttf").exists():
             if "Tahoma" not in pdfmetrics.getRegisteredFontNames():
                 pdfmetrics.registerFont(TTFont("Tahoma", "C:/Windows/Fonts/tahoma.ttf"))
             if "Tahoma-Bold" not in pdfmetrics.getRegisteredFontNames():
                 pdfmetrics.registerFont(TTFont("Tahoma-Bold", "C:/Windows/Fonts/tahomabd.ttf"))
-            return "Tahoma", "Tahoma-Bold"
+            return "Tahoma", "Tahoma-Bold", cursiva
         for nombre, ruta in _FUENTES_WINDOWS:
             if nombre not in pdfmetrics.getRegisteredFontNames():
                 pdfmetrics.registerFont(TTFont(nombre, str(ruta)))
-        return "Arial", "Arial-Bold"
+        return "Arial", "Arial-Bold", cursiva
     except Exception:
-        return "Helvetica", "Helvetica-Bold"
+        return "Helvetica", "Helvetica-Bold", "Helvetica-Oblique"
 
 
-NORMAL, NEGRITA = _registrar_fuentes()
+NORMAL, NEGRITA, CURSIVA = _registrar_fuentes()
 
 CONVENCIONES = (("C", "Conservación Total"), ("S", "Selección"), ("E", "Eliminación"))
 
@@ -495,6 +501,7 @@ def _dibujar_filas(lienzo, filas_pag: list[_FilaTabla], tope: float = Y_CABECERA
                 _texto(lienzo, COLUMNAS_X[0] + RELLENO, y_primera_linea, item.codigo, NORMAL, TAM_TEXTO)
 
             sangria = SANGRIA_TIPO if item.nivel == NIVEL_TIPO else 0.0
+            es_sub = bool(getattr(item, 'es_subtitulo', False))
             for i_nom, linea_nom in enumerate(fila.lineas_nombre):
                 _texto(
                     lienzo,
@@ -503,6 +510,7 @@ def _dibujar_filas(lienzo, filas_pag: list[_FilaTabla], tope: float = Y_CABECERA
                     linea_nom,
                     fuente,
                     TAM_TEXTO,
+                    subrayado=es_sub,
                 )
 
             _centrado(lienzo, 2, y_primera_linea, "X" if item.soporte_papel else "", NORMAL)
@@ -545,8 +553,12 @@ def _dibujar_filas(lienzo, filas_pag: list[_FilaTabla], tope: float = Y_CABECERA
 
 
 def _fuente(item: ItemTRD) -> str:
-    """Series y subseries en negrita; tipos documentales en redonda."""
-    return NEGRITA if item.nivel in (NIVEL_SERIE, NIVEL_SUBSERIE) else NORMAL
+    """Series y subseries en negrita; subtitulos en cursiva; tipos documentales en redonda."""
+    if item.nivel in (NIVEL_SERIE, NIVEL_SUBSERIE):
+        return NEGRITA
+    if getattr(item, 'es_subtitulo', False):
+        return CURSIVA
+    return NORMAL
 
 
 def _nombre(item: ItemTRD) -> str:
@@ -579,9 +591,15 @@ def _ajustar(texto: str, ancho: float, tam: float, fuente: str = NORMAL) -> list
     return lineas
 
 
-def _texto(lienzo, x: float, y: float, texto: str, fuente: str, tam: float) -> None:
+def _texto(lienzo, x: float, y: float, texto: str, fuente: str, tam: float, subrayado: bool = False) -> None:
     lienzo.setFont(fuente, tam)
     lienzo.drawString(x, y, texto)
+    if subrayado and texto:
+        ancho = pdfmetrics.stringWidth(texto, fuente, tam)
+        prev_w = getattr(lienzo, '_lineWidth', 0.5)
+        lienzo.setLineWidth(0.5)
+        lienzo.line(x, y - 1.2, x + ancho, y - 1.2)
+        lienzo.setLineWidth(prev_w)
 
 
 def _texto_centrado(lienzo, centro: float, y: float, texto: str,
