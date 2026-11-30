@@ -84,8 +84,8 @@ Y_CONVENCIONES_FILAS = (490.7, 482.8, 474.1, 465.5)
 FIRMAS_X = (25.5, 65.5, 231.7, 271.7, 483.0, 523.0, 766.5)  # etiqueta|valor de cada columna
 FIRMAS_ALTOS = (11.0, 13.0, 13.0)             # titulo, Nombre, Cargo
 FIRMAS_SEPARACION = 12.0                       # aire entre la tabla y el bloque
-TITULO_RESPONSABLE = "Responsable del área de gestión documental de la entidad"
-TITULO_SUPERIOR = "Subdirectora Administrativa y financiera"
+TITULO_RESPONSABLE = "Responsable de Área Administración Documental"
+TITULO_SUPERIOR = "Presidente Comité Interno de Archivo"
 
 ASSETS = Path(__file__).resolve().parent.parent / "assets"
 LOGO = ASSETS / "logo_trd_original.png"
@@ -280,9 +280,9 @@ def _fecha(lienzo, x_ini: float, x_fin: float, etiqueta: str, valor: str) -> Non
 
 
 def _oficina_y_convenciones(lienzo, enc: EncabezadoTRD) -> None:
-    """Franja sin marco: oficina productora a la izquierda, convenciones a la derecha."""
-    _texto(lienzo, X_IZQ + 1.5, 493.2, "OFICINA PRODUCTORA:", NEGRITA, TAM_TEXTO)
-    ancho = pdfmetrics.stringWidth("OFICINA PRODUCTORA:   ", NEGRITA, TAM_TEXTO)
+    """Franja sin marco: oficina a la izquierda, convenciones a la derecha."""
+    _texto(lienzo, X_IZQ + 1.5, 493.2, "OFICINA:", NEGRITA, TAM_TEXTO)
+    ancho = pdfmetrics.stringWidth("OFICINA:   ", NEGRITA, TAM_TEXTO)
     _texto(lienzo, X_IZQ + 1.5 + ancho, 493.2, enc.oficina_productora.upper(), NEGRITA, TAM_TEXTO)
 
     tope, titulo = Y_CONVENCIONES_TOPE, Y_CONVENCIONES_TITULO
@@ -678,8 +678,8 @@ def _dibujar_firmas(lienzo, enc: EncabezadoTRD, tope: float) -> None:
     izquierda, derecha = FIRMAS_X[0], FIRMAS_X[6]
     alto_titulo = FIRMAS_ALTOS[0]
 
-    t1 = getattr(enc, 'titulo_responsable_1', None) or TITULO_RESPONSABLE
-    t2 = getattr(enc, 'titulo_responsable_2', None) or "Responsable de Área"
+    t1 = getattr(enc, 'titulo_responsable_1', None) or "Responsable de Área"
+    t2 = getattr(enc, 'titulo_responsable_2', None) or TITULO_RESPONSABLE
     t3 = getattr(enc, 'titulo_responsable_3', None) or TITULO_SUPERIOR
 
     _relleno(lienzo, izquierda, y - alto_titulo, derecha - izquierda, alto_titulo)
@@ -750,12 +750,11 @@ def _dibujar_firmas(lienzo, enc: EncabezadoTRD, tope: float) -> None:
 INSTRUCTIVO_CONTENIDO = (
     ("TITULO", "INSTRUCTIVO PARA EL DILIGENCIAMIENTO DEL FORMATO DE TABLA DE RETENCIÓN DOCUMENTAL - TRD", "", 0.0, 14.0),
     ("SECCION", "IDENTIFICACIÓN", "", 0.0, 8.0),
-    ("PARRAFO", "Entidad productora:", "escribir el nombre completo o razón social de la entidad productora de la documentación a registrar en las TRD.", 0.0, 4.0),
-    ("PARRAFO", "Oficina productora:", "consignar el nombre de la unidad administrativa que produce la serie o subserie documental como resultado del ejercicio de sus funciones.", 0.0, 4.0),
+    ("PARRAFO", "Oficina:", "Consignar el nombre del área que produce o custodia la serie o subserie documental como resultado del ejercicio de sus funciones.", 0.0, 4.0),
     ("SECCION", "FORMATO:", "", 0.0, 8.0),
     ("PARRAFO", "Código:", "registrar los dígitos con los cuales se identificó la serie o subserie documental. Este debe responder al sistema de clasificación documental establecido en la entidad en el Cuadro de Clasificación Documental.", 0.0, 4.0),
     ("PARRAFO", "Series, subseries y tipos documentales:", "consignar el nombre asignado al conjunto de unidades documentales, resultantes de un mismo órgano o sujeto productor como consecuencia de sus funciones (SERIE). A continuación, escribir el nombre asignado a las unidades documentales que forman parte de una serie y que se identifican de forma separada debido a que los tipos documentales varían de acuerdo con el trámite de cada asunto (Subserie). Por último, registrar cada uno de los tipos documentales que conforman la serie o subserie.", 0.0, 4.0),
-    ("PARRAFO", "Soporte o Formato:", "indicar frente a cada tipo documental en que soporte o formato se produce el documento. Marcar con una ‘X’ si la información se produce en físico (papel). Si el documento se produce en medio electrónico, indicar el formato electrónico (extensión) en el que se produce el documento de archivo y se preservará.", 0.0, 4.0),
+    ("PARRAFO", "Soporte o Formato:", "Indicar frente a cada tipo documental en que soporte o formato se produce el documento. Marcar con una ‘X’ si la información se produce en físico (papel). Si el documento se produce en medio electrónico, indicar el formato electrónico (extensión) en el que se produce el documento de archivo y se preservará.", 0.0, 4.0),
     ("PARRAFO", "Retención en archivo de gestión:", "diligenciar el tiempo que debe permanecer la serie o subserie en el archivo de gestión, expresado en número de años.", 0.0, 4.0),
     ("PARRAFO", "Retención en archivo de central:", "consignar el tiempo que debe permanecer la serie o subserie en el archivo de central, expresado en número de años. No se deben dejar años en cero o en blanco.", 0.0, 4.0),
     ("PARRAFO", "Disposición final:", "indicar el tipo de disposición final asignado a la serie o subserie documental, marcar con una ‘X’ la abreviatura CT si se trata de conservación total, E si es eliminación o S para el caso de selección.", 0.0, 4.0),
@@ -769,11 +768,12 @@ INSTRUCTIVO_CONTENIDO = (
     ("PARRAFO", "", "Registrar el hecho o documento a partir del cual se empiezan a contar los tiempos de retención documental para las series, o subseries documentales", 0.0, 3.0),
     ("PARRAFO", "", "Para las series y subseries documentales que se marca “Reproducción técnica del papel” indicar en qué momento del Ciclo vital del documento se realizará dicha reproducción.", 0.0, 3.0),
     ("SECCION", "RESPONSABLES:", "", 0.0, 8.0),
-    ("PARRAFO", "Responsable del área gestión documental de la entidad:", "Se escribirán los nombres y apellidos y cargo del responsable del área gestión documental de la entidad.", 0.0, 4.0),
-    ("PARRAFO", "Superior jerarquía:", "Se escribirán los nombres y apellidos y cargo del funcionario(a) administrativo de superior jerarquía.", 0.0, 4.0),
+    ("PARRAFO", "Responsable de área:", "Se escribirán los nombres y apellidos, cargo del responsable del área productora o custodia de la Tabla de Retención Documental - TRD.", 0.0, 4.0),
+    ("PARRAFO", "Responsable del área gestión documental de la entidad:", "Se escribirán los nombres y apellidos, cargo del responsable del área gestión documental de la entidad.", 0.0, 4.0),
+    ("PARRAFO", "Presidente del Comité Interno de Archivo:", "Se escribirán los nombres y apellidos, cargo del funcionario(a) administrativo de superior jerarquía.", 0.0, 4.0),
     ("SECCION", "FECHAS:", "", 0.0, 8.0),
     ("PARRAFO", "Fecha de Aprobación:", "consignar la fecha de aprobación las Tablas de Retención Documental – TRD.", 0.0, 4.0),
-    ("PARRAFO", "Versión de Tabla:", "consignar la versión de las Tablas de Retención Documental – TRD. (Si aplica)", 0.0, 4.0),
+    ("PARRAFO", "Versión de Tabla:", "Consignar el número de la versión correspondiente a la Tabla de Retención Documental - TRD.", 0.0, 4.0),
 )
 
 
@@ -835,12 +835,12 @@ def _construir_lineas_instructivo(ancho_max: float) -> list[_LineaInstructivo]:
 
 
 def _planificar_paginas_instructivo(y_inicio: float, ancho_max: float) -> tuple[list[_LineaInstructivo], int]:
-    """Calcula cuantas paginas adicionales se requieren para el instructivo continuo."""
+    """Calcula cuantas paginas adicionales se requieren para el instructivo (siempre en pagina aparte)."""
     lineas = _construir_lineas_instructivo(ancho_max)
-    y = y_inicio
-    paginas_extra = 0
+    paginas_extra = 1
     y_minimo = Y_PIE + 10.0
     y_tope_nueva = Y_CALIDAD_FIN - 10.0
+    y = y_tope_nueva
 
     for l in lineas:
         espacio = l.espacio_previo + l.salto
@@ -860,11 +860,19 @@ def _dibujar_flujo_instructivo(
     pagina_actual: int,
     total_paginas: int,
 ) -> None:
-    """Dibuja el instructivo en flujo continuo full-width sobre la tabla o en paginas nuevas."""
-    y = y_inicio
+    """Dibuja el instructivo en pagina aparte y continua en flujo continuo si requiere mas hojas."""
     y_minimo = Y_PIE + 10.0
     y_tope_nueva = Y_CALIDAD_FIN - 10.0
     num_pag = pagina_actual
+
+    # Cerrar pagina de firmas y abrir pagina aparte exclusiva para el instructivo
+    _dibujar_pie(lienzo, num_pag, total_paginas)
+    lienzo.showPage()
+    lienzo.setLineWidth(0.7)
+    _bloque_calidad(lienzo, enc)
+    _imagen(lienzo, VIGILADO, VIGILADO_CAJA)
+    num_pag += 1
+    y = y_tope_nueva
 
     for l in lineas:
         espacio = l.espacio_previo + l.salto

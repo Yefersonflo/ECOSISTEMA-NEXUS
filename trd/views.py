@@ -170,9 +170,9 @@ def diligenciar(request):
             messages.error(request, "Debe especificar la oficina productora.")
             return redirect("trd:diligenciar")
 
-        t1 = request.POST.get("titulo_resp_1", "Responsable del área de gestión documental de la entidad").strip() or "Responsable del área de gestión documental de la entidad"
-        t2 = request.POST.get("titulo_resp_2", "Responsable de Área").strip() or "Responsable de Área"
-        t3 = request.POST.get("titulo_resp_3", "Subdirectora Administrativa y financiera").strip() or "Subdirectora Administrativa y financiera"
+        t1 = request.POST.get("titulo_resp_1", "Responsable de Área").strip() or "Responsable de Área"
+        t2 = request.POST.get("titulo_resp_2", "Responsable de Área Administración Documental").strip() or "Responsable de Área Administración Documental"
+        t3 = request.POST.get("titulo_resp_3", "Presidente Comité Interno de Archivo").strip() or "Presidente Comité Interno de Archivo"
 
         vigencia = request.POST.get("vigencia_ano", "").strip()
 

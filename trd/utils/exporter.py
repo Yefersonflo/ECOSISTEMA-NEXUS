@@ -15,9 +15,12 @@ from openpyxl.cell.rich_text import CellRichText, TextBlock
 from openpyxl.cell.text import InlineFont
 from openpyxl.drawing.image import Image
 from openpyxl.styles import Alignment, Border, Font, Side
+from openpyxl.worksheet.pagebreak import Break
 
 from .dataclasses_models import (
     CODIGO_FORMATO,
+    FECHA_AJUSTE_FORMATO,
+    FECHA_CREACION_FORMATO,
     NIVEL_SERIE,
     NIVEL_SUBSERIE,
     NIVEL_TIPO,
@@ -46,7 +49,7 @@ def generar_xlsx(encabezado: EncabezadoTRD, items: Iterable[ItemTRD]) -> BytesIO
     ws.title = "FADO-004"
 
     # 1. Encabezado institucional con texto enriquecido
-    ws["A6"] = f"OFICINA PRODUCTORA: {encabezado.oficina_productora.upper()}"
+    ws["A6"] = f"OFICINA: {encabezado.oficina_productora.upper()}"
 
     f_bold_9 = InlineFont(rFont="Tahoma", sz=9, b=True)
     f_norm_9 = InlineFont(rFont="Tahoma", sz=9, b=False)
@@ -59,11 +62,11 @@ def generar_xlsx(encabezado: EncabezadoTRD, items: Iterable[ItemTRD]) -> BytesIO
     ])
     ws["L3"] = CellRichText([
         TextBlock(f_bold_9, "Fecha creación\n"),
-        TextBlock(f_norm_9, encabezado.fecha_creacion or "02/01/2012"),
+        TextBlock(f_norm_9, encabezado.fecha_creacion or FECHA_CREACION_FORMATO),
     ])
     ws["M3"] = CellRichText([
         TextBlock(f_bold_9, "Fecha ajuste\n"),
-        TextBlock(f_norm_9, encabezado.fecha_ajuste or "30/08/2024"),
+        TextBlock(f_norm_9, encabezado.fecha_ajuste or FECHA_AJUSTE_FORMATO),
     ])
     ws["L3"].alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
     ws["M3"].alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
@@ -261,9 +264,9 @@ def generar_xlsx(encabezado: EncabezadoTRD, items: Iterable[ItemTRD]) -> BytesIO
     from openpyxl.styles import PatternFill
     fill_gris = PatternFill(start_color="D9D9D9", end_color="D9D9D9", fill_type="solid")
     
-    t1 = getattr(encabezado, 'titulo_responsable_1', None) or "Responsable del área de gestión documental de la entidad"
-    t2 = getattr(encabezado, 'titulo_responsable_2', None) or "Responsable de Área"
-    t3 = getattr(encabezado, 'titulo_responsable_3', None) or "Subdirectora Administrativa y financiera"
+    t1 = getattr(encabezado, 'titulo_responsable_1', None) or "Responsable de Área"
+    t2 = getattr(encabezado, 'titulo_responsable_2', None) or "Responsable de Área Administración Documental"
+    t3 = getattr(encabezado, 'titulo_responsable_3', None) or "Presidente Comité Interno de Archivo"
 
     # Textos y configuracion general de titulos
     titulos = [
@@ -349,6 +352,9 @@ def generar_xlsx(encabezado: EncabezadoTRD, items: Iterable[ItemTRD]) -> BytesIO
     ws.cell(row=r_firmas + 5, column=3, value=encabezado.fecha_aprobacion or "-")
     ws.cell(row=r_firmas + 6, column=1, value="Versión de Tabla:")
     ws.cell(row=r_firmas + 6, column=3, value=encabezado.fecha_convalidacion or "-")
+
+    # 4b. Salto de página obligatorio antes del Instructivo (siempre en página aparte)
+    ws.row_breaks.append(Break(id=r_firmas + 7))
 
     # 4. Asegurar el logo VIGILADO Supersubsidio en la posición y tamaño correctos (sin deformarse)
     logo_vigilado_path = ASSETS / "vigilado_supersubsidio.png"

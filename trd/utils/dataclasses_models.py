@@ -1,7 +1,7 @@
 """Modelo de datos del Modulo TRD.
 
 Fiel al formato oficial PADO308-PR004-FADO004 Version 2.0 de COMFACASANARE
-(Fecha creacion 02/01/2012 - Fecha ajuste 30/08/2024).
+(Fecha creacion 02/01/2012 - Fecha ajuste 30/11/2026).
 
 Todas las estructuras son inmutables (dataclasses frozen): para modificar un
 registro se produce una copia nueva con `dataclasses.replace`.
@@ -37,9 +37,9 @@ REPRODUCCIONES = {
 
 ENTIDAD_POR_DEFECTO = "Caja de Compensacion Familiar de Casanare - COMFACASANARE"
 CODIGO_FORMATO = "PADO308-PR004-FADO004"
-VERSION_FORMATO = "2.0"
+VERSION_FORMATO = "3.0"
 FECHA_CREACION_FORMATO = "02/01/2012"
-FECHA_AJUSTE_FORMATO = "30/08/2024"
+FECHA_AJUSTE_FORMATO = "30/11/2026"
 
 PATRON_CODIGO = re.compile(r"^\d+(\.\d+)*$")
 RETENCION_MINIMA = 0
