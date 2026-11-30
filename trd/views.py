@@ -52,9 +52,13 @@ def _entero(valor):
         return 0
 
 def _clave_codigo(codigo):
+    """Clave de ordenamiento natural para códigos jerárquicos (tolera segmentos mixtos numéricos/texto)."""
     partes = []
     for p in str(codigo or '').split('.'):
-        partes.append(int(p) if p.isdigit() else p)
+        if p.isdigit():
+            partes.append((0, int(p), ''))
+        else:
+            partes.append((1, 0, p.upper()))
     return partes
 
 def _clave_alfabetica(texto):
