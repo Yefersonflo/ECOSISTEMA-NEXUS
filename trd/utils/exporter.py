@@ -102,8 +102,9 @@ def generar_xlsx(encabezado: EncabezadoTRD, items: Iterable[ItemTRD]) -> BytesIO
     font_normal = Font(name="Tahoma", size=8, bold=False)
     font_subtitulo = Font(name="Tahoma", size=8, bold=False, italic=True, underline="single")
 
-    align_center = Alignment(horizontal="center", vertical="center", wrap_text=True)
-    align_left = Alignment(horizontal="left", vertical="center", wrap_text=True)
+    align_center = Alignment(horizontal="center", vertical="top", wrap_text=True)
+    align_center_mid = Alignment(horizontal="center", vertical="center", wrap_text=True)
+    align_left = Alignment(horizontal="left", vertical="top", wrap_text=True)
     align_proc = Alignment(horizontal="justify", vertical="top", wrap_text=True)
 
     # Identificar qué subseries son la 2da o posterior dentro de su serie
@@ -197,8 +198,8 @@ def generar_xlsx(encabezado: EncabezadoTRD, items: Iterable[ItemTRD]) -> BytesIO
 
         # Calcular altura dinámica de la fila para que todo el texto sea 100% visible
         import math
-        ancho_chars_proc = 36  # Ancho útil en caracteres de columnas combinadas L y M
-        ancho_chars_nom = 33   # Ancho útil en caracteres de columnas combinadas B y C
+        ancho_chars_proc = 50  # Ancho útil en Tahoma 8pt de columnas combinadas L y M
+        ancho_chars_nom = 46   # Ancho útil en Tahoma 8pt de columnas combinadas B y C
         
         lineas_proc = 1
         if item.procedimiento and item.nivel != NIVEL_TIPO:
@@ -217,7 +218,7 @@ def generar_xlsx(encabezado: EncabezadoTRD, items: Iterable[ItemTRD]) -> BytesIO
             lineas_nom = max(1, lineas)
             
         # Guardamos los cálculos para ajustar la fila después
-        ws.row_dimensions[r].height = max(16.2, lineas_nom * 13.5 + 4.0)
+        ws.row_dimensions[r].height = max(15.0, lineas_nom * 11.5 + 3.0)
         alturas_nom[r] = ws.row_dimensions[r].height
         if item.nivel in (NIVEL_SERIE, NIVEL_SUBSERIE):
             lineas_proc_dict[r] = lineas_proc
@@ -239,14 +240,16 @@ def generar_xlsx(encabezado: EncabezadoTRD, items: Iterable[ItemTRD]) -> BytesIO
                 ws.cell(row=r_m, column=c_m).alignment = align_proc
         # Garantizar que la suma de alturas del grupo soporte el texto del procedimiento
         proc_lines = lineas_proc_dict.get(r_inicio, 1)
-        altura_necesaria = max(16.2, proc_lines * 13.5 + 4.0)
+        altura_necesaria = max(15.0, proc_lines * 11.5 + 4.0)
         
-        altura_actual = sum(alturas_nom.get(r, 16.2) for r in range(r_inicio, r_fin + 1))
+        altura_actual = sum(alturas_nom.get(r, 15.0) for r in range(r_inicio, r_fin + 1))
         
         if altura_actual < altura_necesaria:
-            # Distribuir la diferencia en el último elemento del grupo (para empujar hacia abajo)
-            diferencia = altura_necesaria - altura_actual
-            ws.row_dimensions[r_fin].height = alturas_nom.get(r_fin, 16.2) + diferencia
+            # Distribuir la diferencia equitativamente entre todas las filas del grupo
+            num_filas_grupo = (r_fin - r_inicio + 1)
+            extra_por_fila = (altura_necesaria - altura_actual) / num_filas_grupo
+            for r_g in range(r_inicio, r_fin + 1):
+                ws.row_dimensions[r_g].height = alturas_nom.get(r_g, 15.0) + extra_por_fila
 
     # 3. Bloque de Responsables / Firmas (Fila 33 + delta)
     r_firmas = 33 + delta
@@ -345,7 +348,7 @@ def generar_xlsx(encabezado: EncabezadoTRD, items: Iterable[ItemTRD]) -> BytesIO
         ws.cell(row=r_f, column=2).border = Border(left=thin, right=thin, top=thin, bottom=thin)
 
         celda_val = ws.cell(row=r_f, column=3)
-        celda_val.alignment = align_center
+        celda_val.alignment = align_center_mid
         celda_val.border = Border(left=thin, right=thin, top=thin, bottom=thin)
 
     ws.cell(row=r_firmas + 5, column=1, value="Fecha de Aprobación:")
