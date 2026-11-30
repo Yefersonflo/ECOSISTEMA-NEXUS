@@ -323,17 +323,13 @@ def generar_xlsx(encabezado: EncabezadoTRD, items: Iterable[ItemTRD]) -> BytesIO
     ws.cell(row=r_firmas + 2, column=12, value=encabezado.cargo_superior_jerarquico)
 
     # 4. Fechas de Aprobación y Versión (Fila 38 + delta)
-    # Limpiamos columna 1 por si había texto viejo de la plantilla
-    ws.cell(row=r_firmas + 5, column=1, value="")
-    ws.cell(row=r_firmas + 6, column=1, value="")
-
     for r_offset in (5, 6):
         r_f = r_firmas + r_offset
-        # Limpiamos posibles combinaciones heredadas en esa zona
+        # Limpiamos posibles combinaciones heredadas que solapen esa zona
         for m in list(ws.merged_cells.ranges):
-            if m.min_row == r_f and m.min_col <= 6:
+            if m.min_row <= r_f and m.max_row >= r_f and m.min_col <= 6:
                 ws.unmerge_cells(str(m))
-                
+
         ws.merge_cells(start_row=r_f, start_column=1, end_row=r_f, end_column=2)
         
         celda_lbl = ws.cell(row=r_f, column=1)
