@@ -911,13 +911,13 @@
 
                         <!-- Botones de Acción de la Serie -->
                         {% if nodo.serie.id %}
-                        <button type="button" @click='abrirModalNuevaSubserieDirecta({{ nodo.serie.to_json|safe }}, {{ nodo.subseries|length|add:"1" }})'
+                        <button type="button" data-item="{{ nodo.serie.to_json }}" @click="abrirModalNuevaSubserieDirecta(JSON.parse($el.dataset.item), {{ nodo.subseries|length|add:'1' }})"
                                 class="px-2.5 py-1.5 bg-blue-50 hover:bg-comfaBlue text-comfaBlue hover:text-white border border-blue-200 hover:border-comfaBlue rounded-lg inline-flex items-center gap-1 text-[11px] font-black uppercase transition-all cursor-pointer shadow-xs"
                                 title="Agregar una nueva subserie a esta serie">
                             <i class="fas fa-plus"></i>
                             <span>+ Subserie</span>
                         </button>
-                        <button type="button" @click='abrirModalEditarItem({{ nodo.serie.to_json|safe }})'
+                        <button type="button" data-item="{{ nodo.serie.to_json }}" @click="abrirModalEditarItem(JSON.parse($el.dataset.item))"
                                 class="px-2.5 py-1.5 bg-indigo-50 border border-indigo-200 text-indigo-700 hover:bg-indigo-600 hover:text-white rounded-lg inline-flex items-center gap-1 text-[11px] font-black uppercase transition-all cursor-pointer shadow-sm">
                             <i class="fas fa-pen-to-square"></i>
                             <span class="hidden sm:inline">Editar</span>
@@ -1017,7 +1017,7 @@
 
                                         <!-- Botones de Acción de la Subserie -->
                                         {% if sub_item.subserie.id %}
-                                        <button type="button" @click='abrirModalEditarItem({{ sub_item.subserie.to_json|safe }})'
+                                        <button type="button" data-item="{{ sub_item.subserie.to_json }}" @click="abrirModalEditarItem(JSON.parse($el.dataset.item))"
                                                 class="px-2 py-1 bg-white hover:bg-comfaBlue text-comfaBlue hover:text-white border border-slate-300 hover:border-comfaBlue rounded-lg text-[10px] font-black uppercase transition-all cursor-pointer" title="Editar subserie">
                                             <i class="fas fa-pen"></i>
                                         </button>
@@ -1059,7 +1059,7 @@
                                                     {% if td.es_subtitulo %}<span class="px-1.5 py-0.5 bg-indigo-100 text-indigo-800 rounded text-[9px] font-black uppercase">Subtítulo</span>{% endif %}
                                                     {% if td.soporte_papel %}<span class="px-1.5 py-0.5 bg-white border border-slate-200 text-slate-600 rounded text-[9px] font-black uppercase">Papel</span>{% endif %}
                                                     {% if td.soporte_electronico %}<span class="px-1.5 py-0.5 bg-blue-100 text-comfaBlue rounded text-[9px] font-black uppercase font-mono">{{td.extensiones|default:'Elec'}}</span>{% endif %}
-                                                    <button type="button" @click='abrirModalEditarItem({{ td.to_json|safe }})' class="text-slate-400 hover:text-comfaBlue p-1 cursor-pointer" title="Editar tipo"><i class="fas fa-pen text-[10px]"></i></button>
+                                                    <button type="button" data-item="{{ td.to_json }}" @click="abrirModalEditarItem(JSON.parse($el.dataset.item))" class="text-slate-400 hover:text-comfaBlue p-1 cursor-pointer" title="Editar tipo"><i class="fas fa-pen text-[10px]"></i></button>
                                                     <form method="post" action="{% url 'trd:eliminar_item' enc_id=enc_id item_id=td.id %}" onsubmit="return confirm('¿Eliminar tipo documental?');">
 {% csrf_token %}
                                                         <button type="submit" class="text-slate-400 hover:text-comfaRed p-1 cursor-pointer" title="Eliminar tipo"><i class="fas fa-trash text-[10px]"></i></button>
@@ -1130,7 +1130,7 @@
                                      {% if td.es_subtitulo %}<span class="px-1.5 py-0.5 bg-indigo-100 text-indigo-800 rounded text-[9px] font-black uppercase">Subtítulo</span>{% endif %}
                                      {% if td.soporte_papel %}<span class="px-1.5 py-0.5 bg-slate-200 text-slate-700 rounded text-[9px] font-black">PAPEL</span>{% endif %}
                                      {% if td.soporte_electronico %}<span class="px-1.5 py-0.5 bg-blue-100 text-blue-700 rounded text-[9px] font-black">{{td.extensiones|default:'ELEC'}}</span>{% endif %}
-                                     <button type="button" @click='abrirModalEditarItem({{ td.to_json|safe }})' class="text-slate-400 hover:text-indigo-600 p-1.5 cursor-pointer" title="Editar tipo"><i class="fas fa-pen text-xs"></i></button>
+                                     <button type="button" data-item="{{ td.to_json }}" @click="abrirModalEditarItem(JSON.parse($el.dataset.item))" class="text-slate-400 hover:text-indigo-600 p-1.5 cursor-pointer" title="Editar tipo"><i class="fas fa-pen text-xs"></i></button>
                                      <form method="post" action="{% url 'trd:eliminar_item' enc_id=enc_id item_id=td.id %}" onsubmit="return confirm('¿Eliminar tipo documental?');">
 {% csrf_token %}
                                          <button type="submit" class="text-slate-400 hover:text-red-600 p-1.5 cursor-pointer" title="Eliminar tipo"><i class="fas fa-trash text-xs"></i></button>
@@ -2129,12 +2129,19 @@ function formTRDData() {
         },
 
         prepararEnvioModalSubserie(e) {
+            if ((this.modalSub_nuevoTipoDoc || '').trim()) {
+                this.agregarTipoAModalSub();
+            }
             const cod = (this.modalSub_codigo || '').trim();
             const nom = (this.modalSub_nombre || '').trim();
             if (!cod || !nom) {
                 alert('El código y el nombre de la subserie son obligatorios.');
                 e.preventDefault();
                 return;
+            }
+            const hidden = e.target.querySelector('input[name="tipos_json"]');
+            if (hidden) {
+                hidden.value = JSON.stringify(this.modalSub_tipos);
             }
         },
 
@@ -2608,6 +2615,9 @@ function formTRDData() {
             }
 
             if (this.tieneSubserie) {
+                if ((this.subForm_tiposDocumentales.length > 0 || (this.subForm_nuevoTipoDoc || '').trim()) && !(this.subForm_nombre || '').trim()) {
+                    this.erroresValidacion.push('Agregaste tipos documentales en el formulario de Subserie, pero falta indicar el nombre de la Subserie.');
+                }
                 if (this.subseries.length === 0) {
                     this.erroresValidacion.push('Indicaste que la serie contiene subseries, pero no has agregado ninguna subserie.');
                 }
