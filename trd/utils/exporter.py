@@ -249,10 +249,9 @@ def generar_xlsx(encabezado: EncabezadoTRD, items: Iterable[ItemTRD]) -> BytesIO
     r_firmas = 33 + delta
 
     # Descombinar y re-combinar para acomodar 3 firmas en lugar de 2
-    for r in range(r_firmas, r_firmas + 4):
-        for m in list(ws.merged_cells.ranges):
-            if m.min_row == r and m.min_col <= 13:
-                ws.unmerge_cells(str(m))
+    for m in list(ws.merged_cells.ranges):
+        if m.min_row <= r_firmas + 3 and m.max_row >= r_firmas and m.min_col <= 13:
+            ws.unmerge_cells(str(m))
     
     from openpyxl.styles import PatternFill
     fill_gris = PatternFill(start_color="D9D9D9", end_color="D9D9D9", fill_type="solid")
@@ -280,9 +279,12 @@ def generar_xlsx(encabezado: EncabezadoTRD, items: Iterable[ItemTRD]) -> BytesIO
             ws.cell(row=r_firmas, column=col).border = Border(left=thin, right=thin, top=thin, bottom=thin)
 
     # Limpiar fila +3 (antigua fila de Firma en la plantilla)
+    from openpyxl.cell.cell import MergedCell
     for col in range(1, 14):
-        ws.cell(row=r_firmas + 3, column=col, value="")
-        ws.cell(row=r_firmas + 3, column=col).border = Border()
+        c_limpiar = ws.cell(row=r_firmas + 3, column=col)
+        if not isinstance(c_limpiar, MergedCell):
+            c_limpiar.value = ""
+        c_limpiar.border = Border()
 
     # Nombres y Cargos (cajas blancas con bordes, sin fila de Firma)
     etiquetas = ["Nombre:", "Cargo:"]
