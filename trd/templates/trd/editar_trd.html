@@ -990,7 +990,7 @@
                         <div class="space-y-2.5">
                             {% for sub_item in nodo.subseries %}
                             <div class="bg-white border-2 border-slate-200 rounded-2xl overflow-hidden shadow-2xs hover:border-blue-300 transition-all"
-                                 x-data="{ subAbierta: false, elec: false }">
+                                 x-data="{ get subAbierta() { return !!subsAbiertas['{{ sub_item.subserie.id|default:forloop.counter }}']; }, set subAbierta(v) { subsAbiertas['{{ sub_item.subserie.id|default:forloop.counter }}'] = v; } }">
                                 <!-- Cabecera Subserie (Clic para desplegar) -->
                                 <div @click="subAbierta = !subAbierta"
                                      class="p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3 cursor-pointer select-none transition-colors"
@@ -1494,7 +1494,7 @@
         {# Modal de Edición Rápida de Registro #}
         <div x-show="mostrarModalEditar" style="display: none;" class="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
             <div class="bg-white rounded-3xl shadow-2xl max-w-xl w-full overflow-hidden border-2 border-slate-200 animate-in fade-in zoom-in-95 duration-150">
-                <form method="post" :action="'/trd/{{ enc_id }}/item/' + edit_id + '/editar'">
+                <form method="post" :action="'/trd/{{ enc_id }}/item/' + edit_id + '/editar'" @submit.prevent="guardarModalEditar($event)">
 {% csrf_token %}
                     <div class="bg-indigo-900 text-white px-6 py-4 flex items-center justify-between border-b-4 border-comfaYellow">
                         <div class="flex items-center gap-2">
@@ -2100,15 +2100,34 @@ function formTRDData() {
                 const saved = sessionStorage.getItem('trd_open_{{ enc_id }}');
                 if (saved) {
                     const parsed = JSON.parse(saved);
-                    if (parsed && typeof parsed === 'object') {
-                        this.seriesAbiertas = parsed;
+                    if (parsed && typeof parsed === 'object') this.seriesAbiertas = parsed;
+                }
+                const savedSubs = sessionStorage.getItem('trd_subs_open_{{ enc_id }}');
+                if (savedSubs) {
+                    const parsedSubs = JSON.parse(savedSubs);
+                    if (parsedSubs && typeof parsedSubs === 'object') this.subsAbiertas = parsedSubs;
+                }
+                const savedModo = sessionStorage.getItem('trd_modo_{{ enc_id }}');
+                if (savedModo === 'acordeon' || savedModo === 'tabla') {
+                    this.modoVistaContenido = savedModo;
+                }
+                const savedScroll = sessionStorage.getItem('trd_scroll_{{ enc_id }}');
+                if (savedScroll) {
+                    sessionStorage.removeItem('trd_scroll_{{ enc_id }}');
+                    const y = parseInt(savedScroll, 10);
+                    if (!isNaN(y)) {
+                        this.$nextTick(() => setTimeout(() => window.scrollTo(0, y), 40));
                     }
                 }
             } catch (e) {}
             this.$watch('seriesAbiertas', (val) => {
-                try {
-                    sessionStorage.setItem('trd_open_{{ enc_id }}', JSON.stringify(val || {}));
-                } catch (e) {}
+                try { sessionStorage.setItem('trd_open_{{ enc_id }}', JSON.stringify(val || {})); } catch (e) {}
+            });
+            this.$watch('subsAbiertas', (val) => {
+                try { sessionStorage.setItem('trd_subs_open_{{ enc_id }}', JSON.stringify(val || {})); } catch (e) {}
+            });
+            this.$watch('modoVistaContenido', (val) => {
+                try { sessionStorage.setItem('trd_modo_{{ enc_id }}', val || 'acordeon'); } catch (e) {}
             });
         },
         formularioAbierto: {% if arbol_series and arbol_series|length > 0 %}false{% else %}true{% endif %},
@@ -2309,6 +2328,32 @@ function formTRDData() {
 
         modoVistaContenido: 'acordeon',
         seriesAbiertas: {},
+        subsAbiertas: {},
+        async guardarModalEditar(e) {
+            try {
+                const fd = new FormData(e.target);
+                fd.append('ajax', '1');
+                const resp = await fetch(e.target.action, {
+                    method: 'POST',
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                    body: fd
+                });
+                const data = await resp.json();
+                if (data.ok) {
+                    try {
+                        sessionStorage.setItem('trd_open_{{ enc_id }}', JSON.stringify(this.seriesAbiertas || {}));
+                        sessionStorage.setItem('trd_subs_open_{{ enc_id }}', JSON.stringify(this.subsAbiertas || {}));
+                        sessionStorage.setItem('trd_modo_{{ enc_id }}', this.modoVistaContenido || 'acordeon');
+                        sessionStorage.setItem('trd_scroll_{{ enc_id }}', String(window.scrollY || 0));
+                    } catch (err) {}
+                    window.location.reload();
+                } else {
+                    alert(data.error || 'No se pudo actualizar el registro.');
+                }
+            } catch (err) {
+                alert('Error de conexión al guardar: ' + err.message);
+            }
+        },
         toggleSerie(id) {
             this.seriesAbiertas[id] = !this.seriesAbiertas[id];
         },
@@ -2602,7 +2647,7 @@ function formTRDData() {
             let res = [];
             if (papel) res.push('PAPEL');
             if (elec) res.push(ext || 'ELEC');
-            return res.join(' / ') || 'PAPEL';
+            return res.join(' / ') || '-';
         },
 
         abrirModalNuevaSerieSubserie(tab = 'crear') {

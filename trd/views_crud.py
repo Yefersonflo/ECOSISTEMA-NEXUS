@@ -24,6 +24,25 @@ def _entero(valor):
     except (ValueError, TypeError):
         return 0
 
+def _item_to_dict(item):
+    """Serializa un ItemTRD a diccionario JSON para respuestas AJAX."""
+    return {
+        "id": item.id,
+        "codigo": item.codigo,
+        "nivel": item.nivel,
+        "nombre": item.nombre,
+        "soporte_papel": item.soporte_papel,
+        "soporte_electronico": item.soporte_electronico,
+        "es_subtitulo": item.es_subtitulo,
+        "extensiones": item.extensiones,
+        "retencion_gestion": item.retencion_gestion,
+        "retencion_central": item.retencion_central,
+        "disposicion_final": item.disposicion_final,
+        "reproduccion_tecnica": item.reproduccion_tecnica,
+        "procedimiento": item.procedimiento,
+        "orden": item.orden,
+    }
+
 @login_required
 @require_POST
 def crear_nueva_version(request, enc_id):
@@ -199,8 +218,6 @@ def crear_item(request, enc_id):
             td_elec = bool(td_data.get("soporte_electronico", False))
             td_papel = bool(td_data.get("soporte_papel", False))
             td_sub = bool(td_data.get("es_subtitulo", False))
-            if not td_papel and not td_elec and not td_sub:
-                td_papel = True
             td_ext = str(td_data.get("extensiones", "")).strip() if td_elec else ""
             existente_td = ItemTRD.objects.filter(encabezado=encabezado, parent_id=sub_item.id, nombre=td_nom, nivel="TIPO DOCUMENTAL").first()
             if existente_td:
@@ -229,8 +246,6 @@ def crear_item(request, enc_id):
         td_elec = bool(td_data.get("soporte_electronico", False))
         td_papel = bool(td_data.get("soporte_papel", False))
         td_sub = bool(td_data.get("es_subtitulo", False))
-        if not td_papel and not td_elec and not td_sub:
-            td_papel = True
         td_ext = str(td_data.get("extensiones", "")).strip() if td_elec else ""
         existente_td = ItemTRD.objects.filter(encabezado=encabezado, parent_id=serie.id, nombre=td_nom, nivel="TIPO DOCUMENTAL").first()
         if existente_td:
@@ -312,8 +327,6 @@ def agregar_subserie_directa(request, enc_id, serie_id):
                 t_papel = bool(td.get("soporte_papel", False))
                 t_elec = bool(td.get("soporte_electronico", False))
                 t_sub = bool(td.get("es_subtitulo", False))
-                if not t_papel and not t_elec and not t_sub:
-                    t_papel = True
                 t_ext = str(td.get("extensiones", "")).strip() if t_elec else ""
                 ItemTRD.objects.create(
                     encabezado=encabezado, parent_id=nueva_sub.id,
@@ -349,8 +362,6 @@ def agregar_tipo_documental(request, enc_id, padre_id):
     sig_orden = (ItemTRD.objects.filter(parent_id=padre.id, nivel="TIPO DOCUMENTAL").aggregate(Max("orden"))["orden__max"] or 0) + 1
     td_papel = request.POST.get("soporte_papel") in ("1", "true", "on")
     td_sub = request.POST.get("es_subtitulo") in ("1", "true", "on")
-    if not td_papel and not td_elec and not td_sub:
-        td_papel = True
     nuevo_td = ItemTRD.objects.create(
         encabezado=encabezado, parent_id=padre.id, codigo=f"{padre.codigo}.{sig_orden}", nombre=td_nom, nivel="TIPO DOCUMENTAL",
         soporte_papel=td_papel,
@@ -362,25 +373,7 @@ def agregar_tipo_documental(request, enc_id, padre_id):
     )
 
     if es_ajax:
-        return JsonResponse({
-            "ok": True,
-            "item": {
-                "id": nuevo_td.id,
-                "codigo": nuevo_td.codigo,
-                "nivel": nuevo_td.nivel,
-                "nombre": nuevo_td.nombre,
-                "soporte_papel": nuevo_td.soporte_papel,
-                "soporte_electronico": nuevo_td.soporte_electronico,
-                "es_subtitulo": nuevo_td.es_subtitulo,
-                "extensiones": nuevo_td.extensiones,
-                "retencion_gestion": nuevo_td.retencion_gestion,
-                "retencion_central": nuevo_td.retencion_central,
-                "disposicion_final": nuevo_td.disposicion_final,
-                "reproduccion_tecnica": nuevo_td.reproduccion_tecnica,
-                "procedimiento": nuevo_td.procedimiento,
-                "orden": nuevo_td.orden,
-            }
-        })
+        return JsonResponse({"ok": True, "item": _item_to_dict(nuevo_td)})
     
     messages.success(request, f"Tipo documental '{td_nom}' agregado.")
     return redirect('trd:editar_trd', enc_id=enc_id)
@@ -389,6 +382,7 @@ def agregar_tipo_documental(request, enc_id, padre_id):
 @require_POST
 def editar_campo_inline(request, enc_id, item_id):
     item = get_object_or_404(ItemTRD, id=item_id, encabezado_id=enc_id)
+    es_ajax = request.headers.get('X-Requested-With') == 'XMLHttpRequest' or request.POST.get('ajax') == '1'
     campo = request.POST.get("campo")
     
     if campo:
@@ -428,6 +422,8 @@ def editar_campo_inline(request, enc_id, item_id):
         messages.success(request, f"{item.nivel} '{item.nombre}' actualizado exitosamente.")
         
     item.save()
+    if es_ajax:
+        return JsonResponse({"ok": True, "item": _item_to_dict(item)})
     return redirect('trd:editar_trd', enc_id=enc_id)
 
 @login_required
