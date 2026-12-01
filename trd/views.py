@@ -219,7 +219,6 @@ def diligenciar(request):
         messages.success(request, "Encabezado guardado. Ahora agregue las Series y Subseries para completar la TRD.")
         return redirect("trd:editar_trd", enc_id=nuevo.id)
 
-    EncabezadoTRD.objects.filter(items__isnull=True).delete()
     oficinas = OficinaProductora.objects.all().order_by('nombre')
     return render(request, "trd/diligenciar.html", {
         "oficinas": oficinas,
