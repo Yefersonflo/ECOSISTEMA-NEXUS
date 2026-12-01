@@ -11,12 +11,12 @@ from trd.models import EncabezadoTRD, ItemTRD
 from trd.utils import catalogo_ccd
 
 def normalizar_disposicion(disp):
-    d = disp.strip().upper()
+    d = (disp or "").strip().upper()
     if d in ("C", "CONSERVACION", "CONSERVACIÓN"): return "C"
     if d in ("E", "ELIMINACION", "ELIMINACIÓN"): return "E"
     if d in ("M", "MICROFILMACION", "MICROFILMACIÓN", "DIGITALIZACION", "DIGITALIZACIÓN"): return "M"
     if d in ("S", "SELECCION", "SELECCIÓN"): return "S"
-    return "C"
+    return ""
 
 def _entero(valor):
     try:
