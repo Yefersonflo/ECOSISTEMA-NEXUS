@@ -42,8 +42,21 @@ OFICINA_POR_PREFIJO = {prefijo: nombre for prefijo, nombre in OFICINAS_OFICIALES
 
 
 def prefijo_de(nombre_oficina: str) -> str:
-    """Devuelve el prefijo numerico de una oficina, o cadena vacia si no existe."""
-    return PREFIJO_POR_OFICINA.get((nombre_oficina or "").strip().upper(), "")
+    """Devuelve el prefijo numerico de una oficina (catalogo oficial o BD), o cadena vacia si no existe."""
+    nombre_norm = (nombre_oficina or "").strip().upper()
+    if not nombre_norm:
+        return ""
+    pref = PREFIJO_POR_OFICINA.get(nombre_norm, "")
+    if pref:
+        return pref
+    try:
+        from trd.models import OficinaProductora
+        of_bd = OficinaProductora.objects.filter(nombre__iexact=nombre_norm).first()
+        if of_bd and of_bd.prefijo:
+            return str(of_bd.prefijo).strip()
+    except Exception:
+        pass
+    return ""
 
 
 def coincide_prefijo(codigo: str, nombre_oficina: str) -> bool:
