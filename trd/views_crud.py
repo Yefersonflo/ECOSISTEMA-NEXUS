@@ -334,9 +334,12 @@ def agregar_subserie_directa(request, enc_id, serie_id):
 def agregar_tipo_documental(request, enc_id, padre_id):
     encabezado = get_object_or_404(EncabezadoTRD, id=enc_id)
     padre = get_object_or_404(ItemTRD, id=padre_id, encabezado=encabezado)
+    es_ajax = request.headers.get('X-Requested-With') == 'XMLHttpRequest' or request.POST.get('ajax') == '1'
     
     td_nom = request.POST.get("nombre", "").strip()
     if not td_nom:
+        if es_ajax:
+            return JsonResponse({"ok": False, "error": "El nombre del tipo documental es obligatorio."}, status=400)
         messages.error(request, "El nombre del tipo documental es obligatorio.")
         return redirect('trd:editar_trd', enc_id=enc_id)
         
@@ -348,7 +351,7 @@ def agregar_tipo_documental(request, enc_id, padre_id):
     td_sub = request.POST.get("es_subtitulo") in ("1", "true", "on")
     if not td_papel and not td_elec and not td_sub:
         td_papel = True
-    ItemTRD.objects.create(
+    nuevo_td = ItemTRD.objects.create(
         encabezado=encabezado, parent_id=padre.id, codigo=f"{padre.codigo}.{sig_orden}", nombre=td_nom, nivel="TIPO DOCUMENTAL",
         soporte_papel=td_papel,
         soporte_electronico=td_elec,
@@ -357,6 +360,27 @@ def agregar_tipo_documental(request, enc_id, padre_id):
         orden=sig_orden,
         es_subtitulo=td_sub
     )
+
+    if es_ajax:
+        return JsonResponse({
+            "ok": True,
+            "item": {
+                "id": nuevo_td.id,
+                "codigo": nuevo_td.codigo,
+                "nivel": nuevo_td.nivel,
+                "nombre": nuevo_td.nombre,
+                "soporte_papel": nuevo_td.soporte_papel,
+                "soporte_electronico": nuevo_td.soporte_electronico,
+                "es_subtitulo": nuevo_td.es_subtitulo,
+                "extensiones": nuevo_td.extensiones,
+                "retencion_gestion": nuevo_td.retencion_gestion,
+                "retencion_central": nuevo_td.retencion_central,
+                "disposicion_final": nuevo_td.disposicion_final,
+                "reproduccion_tecnica": nuevo_td.reproduccion_tecnica,
+                "procedimiento": nuevo_td.procedimiento,
+                "orden": nuevo_td.orden,
+            }
+        })
     
     messages.success(request, f"Tipo documental '{td_nom}' agregado.")
     return redirect('trd:editar_trd', enc_id=enc_id)

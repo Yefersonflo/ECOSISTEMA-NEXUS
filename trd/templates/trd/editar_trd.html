@@ -521,6 +521,42 @@
                                     </span>
                                 </div>
 
+                                <!-- Chips de tipos documentales de esta subserie -->
+                                <template x-if="(sub.tipos_documentales || []).length > 0">
+                                    <div class="flex flex-wrap gap-1.5 pt-1">
+                                        <template x-for="(tdSub, tSubIdx) in sub.tipos_documentales" :key="tSubIdx">
+                                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 bg-white border border-slate-200 rounded-lg text-[11px] font-bold text-slate-800 shadow-2xs">
+                                                <span :class="tdSub.es_subtitulo ? 'underline italic font-black text-indigo-900' : ''" x-text="tdSub.nombre"></span>
+                                                <button type="button" @click="eliminarTipoDeSubEnLista(sIdx, tSubIdx)" class="text-slate-400 hover:text-red-600 cursor-pointer" title="Quitar">&times;</button>
+                                            </span>
+                                        </template>
+                                    </div>
+                                </template>
+
+                                <!-- Input rápido para agregar tipos directo a esta subserie ya bajada -->
+                                <div class="flex flex-wrap sm:flex-nowrap items-center gap-2 pt-2 border-t border-slate-200/80">
+                                    <input type="text" x-model="sub._nuevoTipo" @keydown.enter.prevent="agregarTipoASubDeLista(sIdx)"
+                                           placeholder="➕ Agregar tipo documental directo a esta subserie..."
+                                           :class="sub._subtitulo ? 'underline italic font-bold text-slate-900 bg-indigo-50/40' : 'font-bold text-slate-800'"
+                                           class="flex-1 min-w-[180px] px-3 py-1.5 bg-white border border-slate-300 focus:border-comfaBlue rounded-lg text-xs placeholder-slate-400 outline-none">
+                                    <div class="flex items-center gap-2 bg-white px-2 py-1 border border-slate-200 rounded-lg shrink-0">
+                                        <label class="inline-flex items-center gap-1 text-[10px] font-black text-slate-700 cursor-pointer">
+                                            <input type="checkbox" x-model="sub._papel" class="w-3.5 h-3.5 accent-comfaBlue rounded"> Papel
+                                        </label>
+                                        <label class="inline-flex items-center gap-1 text-[10px] font-black text-slate-700 cursor-pointer">
+                                            <input type="checkbox" x-model="sub._elec" class="w-3.5 h-3.5 accent-comfaBlue rounded"> Elec.
+                                        </label>
+                                        <label class="inline-flex items-center gap-1 text-[10px] font-black text-indigo-700 cursor-pointer">
+                                            <input type="checkbox" x-model="sub._subtitulo" class="w-3.5 h-3.5 accent-indigo-600 rounded"> Subtítulo
+                                        </label>
+                                        <input type="text" x-show="sub._elec" x-model="sub._ext" placeholder=".pdf" class="w-12 px-1 py-0.5 text-[10px] border border-slate-300 rounded font-mono">
+                                    </div>
+                                    <button type="button" @click="agregarTipoASubDeLista(sIdx)"
+                                            class="px-3 py-1.5 bg-comfaBlue hover:bg-[#003a6b] text-white rounded-lg text-[10px] font-black uppercase tracking-wider cursor-pointer shrink-0">
+                                        + Tipo
+                                    </button>
+                                </div>
+
                                 <div x-show="sub.procedimiento" class="text-[11px] text-slate-500 italic bg-white p-2 rounded-lg border border-slate-100 line-clamp-2" x-text="sub.procedimiento"></div>
                             </div>
                         </template>
@@ -1042,13 +1078,12 @@
                                     {% endif %}
 
                                     <!-- Tipos documentales de esta subserie -->
-                                    <div class="bg-white rounded-xl p-4 border border-slate-200 space-y-3">
+                                    <div class="bg-white rounded-xl p-4 border border-slate-200 space-y-3" x-data="tiposRapidoBox()">
                                         <span class="text-[10px] font-black uppercase tracking-wider text-comfaBlue flex items-center gap-1.5">
-                                            <i class="fas fa-file-circle-check text-comfaBlue"></i> Tipos Documentales Registrados ({{ sub_item.tipos|length }})
+                                            <i class="fas fa-file-circle-check text-comfaBlue"></i> Tipos Documentales Registrados (<span x-text="{{ sub_item.tipos|length }} + extraTipos.length">{{ sub_item.tipos|length }}</span>)
                                         </span>
 
-                                        {% if sub_item.tipos %}
-                                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2" x-show="({{ sub_item.tipos|length }} + extraTipos.length) > 0">
                                             {% for td in sub_item.tipos %}
                                             <div class="bg-slate-50 border border-slate-200 hover:border-blue-300 rounded-xl p-2.5 flex items-center justify-between gap-2 shadow-2xs transition-colors">
                                                 <div class="min-w-0 flex items-center gap-1.5">
@@ -1067,23 +1102,39 @@
                                                 </div>
                                             </div>
                                             {% endfor %}
+                                            <template x-for="(td, eIdx) in extraTipos" :key="td.id">
+                                                <div class="bg-emerald-50/50 border border-emerald-200 hover:border-blue-300 rounded-xl p-2.5 flex items-center justify-between gap-2 shadow-2xs transition-colors">
+                                                    <div class="min-w-0 flex items-center gap-1.5">
+                                                        <span class="text-comfaBlue font-black text-xs mr-0.5" x-text="({{ sub_item.tipos|length }} + eIdx + 1) + '.'"></span>
+                                                        <span class="text-xs font-bold text-slate-800 truncate" :class="td.es_subtitulo ? 'underline italic text-indigo-950 font-black' : ''" :title="td.nombre" x-text="td.nombre"></span>
+                                                    </div>
+                                                    <div class="flex items-center gap-1 shrink-0">
+                                                        <span x-show="td.es_subtitulo" class="px-1.5 py-0.5 bg-indigo-100 text-indigo-800 rounded text-[9px] font-black uppercase">Subtítulo</span>
+                                                        <span x-show="td.soporte_papel" class="px-1.5 py-0.5 bg-white border border-slate-200 text-slate-600 rounded text-[9px] font-black uppercase">Papel</span>
+                                                        <span x-show="td.soporte_electronico" class="px-1.5 py-0.5 bg-blue-100 text-comfaBlue rounded text-[9px] font-black uppercase font-mono" x-text="td.extensiones || 'Elec'"></span>
+                                                        <button type="button" @click="abrirModalEditarItem(td)" class="text-slate-400 hover:text-comfaBlue p-1 cursor-pointer" title="Editar tipo"><i class="fas fa-pen text-[10px]"></i></button>
+                                                        <form method="post" :action="'/trd/{{ enc_id }}/item/' + td.id + '/eliminar'" onsubmit="return confirm('¿Eliminar tipo documental?');">
+                                                            <input type="hidden" name="csrfmiddlewaretoken" :value="csrfToken">
+                                                            <button type="submit" class="text-slate-400 hover:text-comfaRed p-1 cursor-pointer" title="Eliminar tipo"><i class="fas fa-trash text-[10px]"></i></button>
+                                                        </form>
+                                                    </div>
+                                                </div>
+                                            </template>
                                         </div>
-                                        {% else %}
-                                        <p class="text-xs text-slate-400 italic">No hay tipos documentales registrados en esta subserie.</p>
-                                        {% endif %}
+                                        <p x-show="({{ sub_item.tipos|length }} + extraTipos.length) === 0" class="text-xs text-slate-400 italic">No hay tipos documentales registrados en esta subserie.</p>
 
-                                        <!-- Formulario Rápido Directo para Agregar Tipo Documental a la Subserie -->
+                                        <!-- Formulario Rápido Directo (guardado instantáneo sin recargar) -->
                                         {% if sub_item.subserie.id %}
-                                        <form method="post" action="/trd/{{ enc_id }}/item/{{ sub_item.subserie.id }}/agregar_tipo" class="pt-3 border-t border-slate-100 flex flex-wrap sm:flex-nowrap items-center gap-2" x-data="{ elec: false, subtitulo: false }">
+                                        <form method="post" action="/trd/{{ enc_id }}/item/{{ sub_item.subserie.id }}/agregar_tipo" @submit.prevent="enviar($event)" class="pt-3 border-t border-slate-100 flex flex-wrap sm:flex-nowrap items-center gap-2">
 {% csrf_token %}
                                             <div class="relative flex-1 min-w-[180px]">
-                                                <input type="text" name="nombre" placeholder="➕ Escribe un Tipo Documental y pulsa Enter..." required
+                                                <input type="text" name="nombre" x-ref="inputNombre" x-model="nuevoNombre" placeholder="➕ Escribe un Tipo Documental y pulsa Enter..." required
                                                        :class="subtitulo ? 'underline italic font-bold text-slate-900 bg-indigo-50/40' : 'font-bold text-slate-800'"
                                                        class="w-full px-3 py-2 bg-slate-50 focus:bg-white border border-slate-300 focus:border-comfaBlue rounded-xl text-xs placeholder-slate-400 outline-none shadow-2xs transition-all">
                                             </div>
                                             <div class="flex items-center gap-2 shrink-0 bg-slate-50 px-2.5 py-1.5 border border-slate-200 rounded-xl">
                                                 <label class="inline-flex items-center gap-1 text-[11px] font-black text-slate-700 cursor-pointer">
-                                                    <input type="checkbox" name="soporte_papel" value="1" class="w-3.5 h-3.5 accent-comfaBlue rounded">
+                                                    <input type="checkbox" name="soporte_papel" value="1" x-model="papel" class="w-3.5 h-3.5 accent-comfaBlue rounded">
                                                     <span>Papel</span>
                                                 </label>
                                                 <label class="inline-flex items-center gap-1 text-[11px] font-black text-slate-700 cursor-pointer">
@@ -1094,12 +1145,12 @@
                                                     <input type="checkbox" name="es_subtitulo" value="1" x-model="subtitulo" class="w-3.5 h-3.5 accent-indigo-600 rounded">
                                                     <span>Subtítulo</span>
                                                 </label>
-                                                <input type="text" x-show="elec" name="extensiones" value=".pdf" placeholder=".pdf" class="w-12 px-1 py-0.5 text-[10px] border border-slate-300 rounded font-mono">
+                                                <input type="text" x-show="elec" name="extensiones" x-model="ext" placeholder=".pdf" class="w-12 px-1 py-0.5 text-[10px] border border-slate-300 rounded font-mono">
                                             </div>
-                                            <button type="submit"
-                                                    class="px-3.5 py-2 bg-comfaBlue hover:bg-[#003a6b] text-white rounded-xl text-xs font-black uppercase tracking-wider transition-all shadow-xs flex items-center gap-1 cursor-pointer shrink-0">
-                                                <i class="fas fa-plus"></i>
-                                                <span>Agregar</span>
+                                            <button type="submit" :disabled="guardando"
+                                                    class="px-3.5 py-2 bg-comfaBlue hover:bg-[#003a6b] disabled:opacity-60 text-white rounded-xl text-xs font-black uppercase tracking-wider transition-all shadow-xs flex items-center gap-1 cursor-pointer shrink-0">
+                                                <i class="fas" :class="guardando ? 'fa-spinner fa-spin' : 'fa-plus'"></i>
+                                                <span x-text="guardando ? 'Guardando...' : 'Agregar'">Agregar</span>
                                             </button>
                                         </form>
                                         {% endif %}
@@ -1113,13 +1164,12 @@
 
                     <!-- Si tiene Tipos Documentales directos (Serie Simple) -->
                     {% if nodo.tipos_directos or not nodo.subseries %}
-                    <div class="space-y-3 bg-white p-4 rounded-2xl border border-blue-100" x-data="{ elec: false }">
+                    <div class="space-y-3 bg-white p-4 rounded-2xl border border-blue-100" x-data="tiposRapidoBox()">
                          <span class="text-[11px] font-black uppercase tracking-wider text-comfaBlue flex items-center gap-1.5">
-                             <i class="fas fa-file-circle-plus text-comfaBlue"></i> Tipos Documentales de la Serie ({{ nodo.tipos_directos|length }})
+                             <i class="fas fa-file-circle-plus text-comfaBlue"></i> Tipos Documentales de la Serie (<span x-text="{{ nodo.tipos_directos|length }} + extraTipos.length">{{ nodo.tipos_directos|length }}</span>)
                          </span>
 
-                         {% if nodo.tipos_directos %}
-                         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2" x-show="({{ nodo.tipos_directos|length }} + extraTipos.length) > 0">
                              {% for td in nodo.tipos_directos %}
                              <div class="bg-slate-50 border border-slate-200 hover:border-blue-300 rounded-xl p-3 flex items-center justify-between gap-2 shadow-xs transition-all">
                                  <div class="min-w-0 flex items-center gap-2">
@@ -1138,23 +1188,39 @@
                                  </div>
                              </div>
                              {% endfor %}
+                             <template x-for="(td, eIdx) in extraTipos" :key="td.id">
+                                 <div class="bg-emerald-50/50 border border-emerald-200 hover:border-blue-300 rounded-xl p-3 flex items-center justify-between gap-2 shadow-xs transition-all">
+                                     <div class="min-w-0 flex items-center gap-2">
+                                         <span class="w-5 h-5 rounded-md bg-blue-100 text-comfaBlue flex items-center justify-center text-[10px] font-black shrink-0" x-text="{{ nodo.tipos_directos|length }} + eIdx + 1"></span>
+                                         <span class="text-xs font-bold text-slate-800 truncate" :class="td.es_subtitulo ? 'underline italic text-indigo-950 font-black' : ''" :title="td.nombre" x-text="td.nombre"></span>
+                                     </div>
+                                     <div class="flex items-center gap-1 shrink-0">
+                                         <span x-show="td.es_subtitulo" class="px-1.5 py-0.5 bg-indigo-100 text-indigo-800 rounded text-[9px] font-black uppercase">Subtítulo</span>
+                                         <span x-show="td.soporte_papel" class="px-1.5 py-0.5 bg-slate-200 text-slate-700 rounded text-[9px] font-black">PAPEL</span>
+                                         <span x-show="td.soporte_electronico" class="px-1.5 py-0.5 bg-blue-100 text-blue-700 rounded text-[9px] font-black" x-text="td.extensiones || 'ELEC'"></span>
+                                         <button type="button" @click="abrirModalEditarItem(td)" class="text-slate-400 hover:text-indigo-600 p-1.5 cursor-pointer" title="Editar tipo"><i class="fas fa-pen text-xs"></i></button>
+                                         <form method="post" :action="'/trd/{{ enc_id }}/item/' + td.id + '/eliminar'" onsubmit="return confirm('¿Eliminar tipo documental?');">
+                                             <input type="hidden" name="csrfmiddlewaretoken" :value="csrfToken">
+                                             <button type="submit" class="text-slate-400 hover:text-red-600 p-1.5 cursor-pointer" title="Eliminar tipo"><i class="fas fa-trash text-xs"></i></button>
+                                         </form>
+                                     </div>
+                                 </div>
+                             </template>
                          </div>
-                         {% else %}
-                         <p class="text-[11px] text-slate-400 italic">No hay tipos documentales directos registrados en esta serie.</p>
-                         {% endif %}
+                         <p x-show="({{ nodo.tipos_directos|length }} + extraTipos.length) === 0" class="text-[11px] text-slate-400 italic">No hay tipos documentales directos registrados en esta serie.</p>
 
-                         <!-- Formulario Rápido Directo para Agregar Tipo Documental a la Serie -->
+                         <!-- Formulario Rápido Directo (guardado instantáneo sin recargar) -->
                          {% if nodo.serie.id %}
-                         <form method="post" action="/trd/{{ enc_id }}/item/{{ nodo.serie.id }}/agregar_tipo" class="pt-2 border-t border-slate-100 flex flex-wrap sm:flex-nowrap items-center gap-2" x-data="{ elec: false, subtitulo: false }">
+                         <form method="post" action="/trd/{{ enc_id }}/item/{{ nodo.serie.id }}/agregar_tipo" @submit.prevent="enviar($event)" class="pt-2 border-t border-slate-100 flex flex-wrap sm:flex-nowrap items-center gap-2">
 {% csrf_token %}
                              <div class="relative flex-1 min-w-[180px]">
-                                 <input type="text" name="nombre" placeholder="➕ Escribe un Tipo Documental para esta Serie y pulsa Enter..." required
+                                 <input type="text" name="nombre" x-ref="inputNombre" x-model="nuevoNombre" placeholder="➕ Escribe un Tipo Documental para esta Serie y pulsa Enter..." required
                                         :class="subtitulo ? 'underline italic font-bold text-slate-900 bg-indigo-50/40' : 'font-bold text-slate-800'"
                                         class="w-full px-3 py-1.5 bg-slate-50 focus:bg-white border border-slate-300 focus:border-comfaBlue rounded-xl text-xs placeholder-slate-400 outline-none shadow-2xs transition-all">
                              </div>
                              <div class="flex items-center gap-2 shrink-0 bg-slate-50 px-2 py-1 border border-slate-200 rounded-xl">
                                  <label class="inline-flex items-center gap-1 text-[11px] font-black text-slate-700 cursor-pointer">
-                                     <input type="checkbox" name="soporte_papel" value="1" class="w-3.5 h-3.5 accent-comfaBlue rounded">
+                                     <input type="checkbox" name="soporte_papel" value="1" x-model="papel" class="w-3.5 h-3.5 accent-comfaBlue rounded">
                                      <span>Papel</span>
                                  </label>
                                  <label class="inline-flex items-center gap-1 text-[11px] font-black text-slate-700 cursor-pointer">
@@ -1165,12 +1231,12 @@
                                      <input type="checkbox" name="es_subtitulo" value="1" x-model="subtitulo" class="w-3.5 h-3.5 accent-indigo-600 rounded">
                                      <span>Subtítulo</span>
                                  </label>
-                                 <input type="text" x-show="elec" name="extensiones" value=".pdf" placeholder=".pdf" class="w-12 px-1 py-0.5 text-[10px] border border-slate-300 rounded font-mono">
+                                 <input type="text" x-show="elec" name="extensiones" x-model="ext" placeholder=".pdf" class="w-12 px-1 py-0.5 text-[10px] border border-slate-300 rounded font-mono">
                              </div>
-                             <button type="submit"
-                                     class="px-3.5 py-2 bg-comfaBlue hover:bg-[#003a6b] text-white rounded-xl text-xs font-black uppercase tracking-wider transition-all shadow-xs flex items-center gap-1 cursor-pointer shrink-0">
-                                 <i class="fas fa-plus"></i>
-                                 <span>Agregar</span>
+                             <button type="submit" :disabled="guardando"
+                                     class="px-3.5 py-2 bg-comfaBlue hover:bg-[#003a6b] disabled:opacity-60 text-white rounded-xl text-xs font-black uppercase tracking-wider transition-all shadow-xs flex items-center gap-1 cursor-pointer shrink-0">
+                                 <i class="fas" :class="guardando ? 'fa-spinner fa-spin' : 'fa-plus'"></i>
+                                 <span x-text="guardando ? 'Guardando...' : 'Agregar'">Agregar</span>
                              </button>
                          </form>
                          {% endif %}
@@ -1982,8 +2048,69 @@
     </div>
 
 <script>
+function tiposRapidoBox() {
+    return {
+        extraTipos: [],
+        nuevoNombre: '',
+        papel: false,
+        elec: false,
+        subtitulo: false,
+        ext: '.pdf',
+        guardando: false,
+        csrfToken: document.querySelector('input[name=csrfmiddlewaretoken]')?.value || '',
+        async enviar(e) {
+            const nom = (this.nuevoNombre || '').trim();
+            if (!nom || this.guardando) return;
+            this.guardando = true;
+            try {
+                const fd = new FormData(e.target);
+                fd.append('ajax', '1');
+                const resp = await fetch(e.target.action, {
+                    method: 'POST',
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                    body: fd
+                });
+                const data = await resp.json();
+                if (data.ok && data.item) {
+                    this.extraTipos.push(data.item);
+                    this.nuevoNombre = '';
+                    this.papel = false;
+                    this.elec = false;
+                    this.subtitulo = false;
+                    this.ext = '.pdf';
+                    this.$nextTick(() => {
+                        if (this.$refs.inputNombre) this.$refs.inputNombre.focus();
+                    });
+                } else {
+                    alert(data.error || 'No se pudo guardar el tipo documental.');
+                }
+            } catch (err) {
+                alert('Error de conexión al guardar: ' + err.message);
+            } finally {
+                this.guardando = false;
+            }
+        }
+    };
+}
+
 function formTRDData() {
     return {
+        init() {
+            try {
+                const saved = sessionStorage.getItem('trd_open_{{ enc_id }}');
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    if (parsed && typeof parsed === 'object') {
+                        this.seriesAbiertas = parsed;
+                    }
+                }
+            } catch (e) {}
+            this.$watch('seriesAbiertas', (val) => {
+                try {
+                    sessionStorage.setItem('trd_open_{{ enc_id }}', JSON.stringify(val || {}));
+                } catch (e) {}
+            });
+        },
         formularioAbierto: {% if arbol_series and arbol_series|length > 0 %}false{% else %}true{% endif %},
         mostrarModalNuevaVersion: false,
         catalogo: {{ catalogo_json|safe }},
@@ -2312,6 +2439,34 @@ function formTRDData() {
 
         eliminarTipoDeSubForm(tIdx) {
             this.subForm_tiposDocumentales.splice(tIdx, 1);
+        },
+
+        agregarTipoASubDeLista(sIdx) {
+            const sub = this.subseries[sIdx];
+            if (!sub) return;
+            const val = (sub._nuevoTipo || '').trim();
+            if (!val) return;
+            if (!Array.isArray(sub.tipos_documentales)) {
+                sub.tipos_documentales = [];
+            }
+            sub.tipos_documentales.push({
+                nombre: val,
+                soporte_papel: !!sub._papel,
+                soporte_electronico: !!sub._elec,
+                es_subtitulo: !!sub._subtitulo,
+                extensiones: sub._elec ? (sub._ext || '.pdf') : ''
+            });
+            sub._nuevoTipo = '';
+            sub._papel = false;
+            sub._elec = false;
+            sub._subtitulo = false;
+            sub._ext = '.pdf';
+        },
+
+        eliminarTipoDeSubEnLista(sIdx, tIdx) {
+            const sub = this.subseries[sIdx];
+            if (!sub || !Array.isArray(sub.tipos_documentales)) return;
+            sub.tipos_documentales.splice(tIdx, 1);
         },
 
         guardarSubserieEnLista() {
@@ -2648,6 +2803,11 @@ function formTRDData() {
                         this.guardarSubserieEnLista();
                     }
                 }
+                this.subseries.forEach((s, idx) => {
+                    if ((s._nuevoTipo || '').trim()) {
+                        this.agregarTipoASubDeLista(idx);
+                    }
+                });
             }
 
             if (!this.validarCampos()) {
