@@ -93,18 +93,26 @@ def generar_xlsx(encabezado: EncabezadoTRD, items: Iterable[ItemTRD]) -> BytesIO
             for r_old in range(32, ws.max_row + 1)
             if ws.row_dimensions[r_old].height is not None
         }
-        # Desplazar celdas combinadas de firmas, fechas e instructivo
+        # Paso 1: Guardar y descombinar TODOS los rangos >= 32 antes de mover (evita colisiones cuando delta < 30)
+        merges_inferiores = []
         for m in list(ws.merged_cells.ranges):
             if m.min_row >= 32:
-                r_min, r_max, c_min, c_max = m.min_row, m.max_row, m.min_col, m.max_col
+                merges_inferiores.append((m.min_row, m.max_row, m.min_col, m.max_col))
                 ws.unmerge_cells(str(m))
-                ws.merge_cells(start_row=r_min + delta, start_column=c_min,
-                               end_row=r_max + delta, end_column=c_max)
+        # Paso 2: Insertar filas y trasladar alturas
         ws.insert_rows(32, delta)
         for r_clear in range(32, ws.max_row + 1):
             ws.row_dimensions[r_clear].height = None
         for r_old, h_old in alturas_inferiores.items():
             ws.row_dimensions[r_old + delta].height = h_old
+        # Paso 3: Re-combinar en la nueva posición (+ delta)
+        for r_min, r_max, c_min, c_max in merges_inferiores:
+            ws.merge_cells(
+                start_row=r_min + delta,
+                start_column=c_min,
+                end_row=r_max + delta,
+                end_column=c_max,
+            )
 
     thin = Side(style="thin", color="000000")
 
