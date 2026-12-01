@@ -16,6 +16,7 @@
         </div>
 
         <form method="post" action="{% url 'trd:crear_oficina' %}" class="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
+            {% csrf_token %}
             <div class="md:col-span-2">
                 <label class="text-xs font-black text-slate-700 uppercase tracking-wider mb-2 flex items-center gap-1.5">Prefijo</label>
                 <input type="text" name="prefijo" required pattern="[0-9]+" placeholder="65"
@@ -63,6 +64,7 @@
                         <td class="px-8 py-4 text-right">
                             <form method="post" action="{% url 'trd:eliminar_oficina' oficina_id=o.id %}"
                                   onsubmit="return confirm('Eliminar esta oficina del catalogo?');">
+                                {% csrf_token %}
                                 <button type="submit" class="w-10 h-10 bg-red-50 text-comfaRed rounded-xl inline-flex items-center justify-center hover:bg-comfaRed hover:text-white transition-all">
                                     <i class="fas fa-trash"></i>
                                 </button>
