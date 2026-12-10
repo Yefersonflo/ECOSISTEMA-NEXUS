@@ -953,6 +953,12 @@
                             <i class="fas fa-plus"></i>
                             <span>+ Subserie</span>
                         </button>
+                        <button type="button" @click="abrirAgregarTipoEnPadre('{{ nodo.serie.id }}', 'serie')"
+                                class="px-2.5 py-1.5 bg-emerald-50 hover:bg-emerald-600 text-emerald-700 hover:text-white border border-emerald-200 hover:border-emerald-600 rounded-lg inline-flex items-center gap-1 text-[11px] font-black uppercase transition-all cursor-pointer shadow-xs"
+                                title="Agregar un tipo documental directo a esta serie">
+                            <i class="fas fa-file-circle-plus"></i>
+                            <span>+ Tipo</span>
+                        </button>
                         <button type="button" data-item="{{ nodo.serie.to_json }}" @click="abrirModalEditarItem(JSON.parse($el.dataset.item))"
                                 class="px-2.5 py-1.5 bg-indigo-50 border border-indigo-200 text-indigo-700 hover:bg-indigo-600 hover:text-white rounded-lg inline-flex items-center gap-1 text-[11px] font-black uppercase transition-all cursor-pointer shadow-sm">
                             <i class="fas fa-pen-to-square"></i>
@@ -1019,8 +1025,10 @@
                                                 Papel + Elec.
                                             {% elif sub_item.subserie.soporte_electronico %}
                                                 {{sub_item.subserie.extensiones|default:'Elec'}}
-                                            {% else %}
+                                            {% elif sub_item.subserie.soporte_papel %}
                                                 Papel
+                                            {% else %}
+                                                -
                                             {% endif %}
                                         </span>
 
@@ -1053,6 +1061,11 @@
 
                                         <!-- Botones de Acción de la Subserie -->
                                         {% if sub_item.subserie.id %}
+                                        <button type="button" @click="abrirAgregarTipoEnPadre('{{ nodo.serie.id|default:forloop.parentloop.counter }}', 'sub', '{{ sub_item.subserie.id }}')"
+                                                class="px-2 py-1 bg-emerald-50 hover:bg-emerald-600 text-emerald-700 hover:text-white border border-emerald-200 hover:border-emerald-600 rounded-lg inline-flex items-center gap-1 text-[10px] font-black uppercase transition-all cursor-pointer" title="Agregar tipo documental a esta subserie">
+                                            <i class="fas fa-plus"></i>
+                                            <span>Tipo</span>
+                                        </button>
                                         <button type="button" data-item="{{ sub_item.subserie.to_json }}" @click="abrirModalEditarItem(JSON.parse($el.dataset.item))"
                                                 class="px-2 py-1 bg-white hover:bg-comfaBlue text-comfaBlue hover:text-white border border-slate-300 hover:border-comfaBlue rounded-lg text-[10px] font-black uppercase transition-all cursor-pointer" title="Editar subserie">
                                             <i class="fas fa-pen"></i>
@@ -1128,7 +1141,7 @@
                                         <form method="post" action="/trd/{{ enc_id }}/item/{{ sub_item.subserie.id }}/agregar_tipo" @submit.prevent="enviar($event)" class="pt-3 border-t border-slate-100 flex flex-wrap sm:flex-nowrap items-center gap-2">
 {% csrf_token %}
                                             <div class="relative flex-1 min-w-[180px]">
-                                                <input type="text" name="nombre" x-ref="inputNombre" x-model="nuevoNombre" placeholder="➕ Escribe un Tipo Documental y pulsa Enter..." required
+                                                <input type="text" id="input-tipo-sub-{{ sub_item.subserie.id }}" name="nombre" x-ref="inputNombre" x-model="nuevoNombre" placeholder="➕ Escribe un Tipo Documental y pulsa Enter..." required
                                                        :class="subtitulo ? 'underline italic font-bold text-slate-900 bg-indigo-50/40' : 'font-bold text-slate-800'"
                                                        class="w-full px-3 py-2 bg-slate-50 focus:bg-white border border-slate-300 focus:border-comfaBlue rounded-xl text-xs placeholder-slate-400 outline-none shadow-2xs transition-all">
                                             </div>
@@ -1162,9 +1175,10 @@
                     </div>
                     {% endif %}
 
-                    <!-- Si tiene Tipos Documentales directos (Serie Simple) -->
-                    {% if nodo.tipos_directos or not nodo.subseries %}
-                    <div class="space-y-3 bg-white p-4 rounded-2xl border border-blue-100" x-data="tiposRapidoBox()">
+                    <!-- Tipos Documentales directos de la Serie (disponible en TODAS las series) -->
+                    <div class="space-y-3 bg-white p-4 rounded-2xl border border-blue-100"
+                         x-data="tiposRapidoBox()"
+                         x-show="directosAbiertos['{{ nodo.serie.id|default:forloop.counter }}'] || {{ nodo.tipos_directos|length }} > 0 || {{ nodo.subseries|length }} === 0">
                          <span class="text-[11px] font-black uppercase tracking-wider text-comfaBlue flex items-center gap-1.5">
                              <i class="fas fa-file-circle-plus text-comfaBlue"></i> Tipos Documentales de la Serie (<span x-text="{{ nodo.tipos_directos|length }} + extraTipos.length">{{ nodo.tipos_directos|length }}</span>)
                          </span>
@@ -1214,7 +1228,7 @@
                          <form method="post" action="/trd/{{ enc_id }}/item/{{ nodo.serie.id }}/agregar_tipo" @submit.prevent="enviar($event)" class="pt-2 border-t border-slate-100 flex flex-wrap sm:flex-nowrap items-center gap-2">
 {% csrf_token %}
                              <div class="relative flex-1 min-w-[180px]">
-                                 <input type="text" name="nombre" x-ref="inputNombre" x-model="nuevoNombre" placeholder="➕ Escribe un Tipo Documental para esta Serie y pulsa Enter..." required
+                                 <input type="text" id="input-tipo-serie-{{ nodo.serie.id }}" name="nombre" x-ref="inputNombre" x-model="nuevoNombre" placeholder="➕ Escribe un Tipo Documental para esta Serie y pulsa Enter..." required
                                         :class="subtitulo ? 'underline italic font-bold text-slate-900 bg-indigo-50/40' : 'font-bold text-slate-800'"
                                         class="w-full px-3 py-1.5 bg-slate-50 focus:bg-white border border-slate-300 focus:border-comfaBlue rounded-xl text-xs placeholder-slate-400 outline-none shadow-2xs transition-all">
                              </div>
@@ -1241,7 +1255,6 @@
                          </form>
                          {% endif %}
                     </div>
-                    {% endif %}
 
                     {% if not nodo.subseries and not nodo.tipos_directos %}
                     <div class="p-4 text-center bg-white rounded-xl border border-dashed border-slate-300 text-slate-400 text-xs font-bold">
@@ -2329,6 +2342,28 @@ function formTRDData() {
         modoVistaContenido: 'acordeon',
         seriesAbiertas: {},
         subsAbiertas: {},
+        directosAbiertos: {},
+        abrirAgregarTipoEnPadre(serieKey, destino, subId) {
+            this.modoVistaContenido = 'acordeon';
+            this.seriesAbiertas[serieKey] = true;
+            if (destino === 'sub' && subId) {
+                this.subsAbiertas[subId] = true;
+            } else {
+                this.directosAbiertos[serieKey] = true;
+            }
+            this.$nextTick(() => {
+                setTimeout(() => {
+                    const targetId = (destino === 'sub' && subId)
+                        ? ('input-tipo-sub-' + subId)
+                        : ('input-tipo-serie-' + serieKey);
+                    const el = document.getElementById(targetId);
+                    if (el) {
+                        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        el.focus();
+                    }
+                }, 60);
+            });
+        },
         async guardarModalEditar(e) {
             try {
                 const fd = new FormData(e.target);
