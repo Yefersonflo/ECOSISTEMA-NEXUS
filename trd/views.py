@@ -258,11 +258,15 @@ def catalogo(request):
     disp = request.GET.get("disposicion", "")
     nivel = request.GET.get("nivel", "")
 
-    qs = ItemTRD.objects.select_related('encabezado')
+    qs = ItemTRD.objects.select_related('encabezado').filter(encabezado__estado='VIGENTE')
     if oficinas_sel:
         qs = qs.filter(encabezado__oficina_productora__in=oficinas_sel)
     if q:
-        qs = qs.filter(Q(nombre__icontains=q) | Q(codigo__icontains=q))
+        qs = qs.filter(
+            Q(nombre__icontains=q)
+            | Q(codigo__icontains=q)
+            | Q(encabezado__oficina_productora__icontains=q)
+        )
     if disp:
         qs = qs.filter(disposicion_final=disp)
     if nivel:

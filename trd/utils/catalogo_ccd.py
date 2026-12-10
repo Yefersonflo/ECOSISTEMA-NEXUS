@@ -230,3 +230,47 @@ def eliminar_serie_de_catalogo(nombre_o_prefijo: str, cod_serie: str) -> bool:
     return True
 
 
+def sincronizar_trd_con_catalogo(encabezado) -> None:
+    """Sincroniza todas las series y subseries de un EncabezadoTRD con catalogo_ccd.json."""
+    if not encabezado:
+        return
+    try:
+        items = list(encabezado.items.all())
+        series_por_id = {
+            it.id: it for it in items if (it.nivel or "").strip().upper() == "SERIE"
+        }
+        subseries_por_serie: dict[int, list] = {}
+        for it in items:
+            if (it.nivel or "").strip().upper() == "SUBSERIE" and it.parent_id in series_por_id:
+                subseries_por_serie.setdefault(it.parent_id, []).append(it)
+
+        for s_id, serie in series_por_id.items():
+            subs = subseries_por_serie.get(s_id, [])
+            if subs:
+                for sub in subs:
+                    registrar_serie_o_subserie_personalizada(
+                        nombre_o_prefijo=encabezado.oficina_productora,
+                        serie_cod=serie.codigo,
+                        serie_nom=serie.nombre,
+                        sub_cod=sub.codigo,
+                        sub_nom=sub.nombre,
+                    )
+            else:
+                registrar_serie_o_subserie_personalizada(
+                    nombre_o_prefijo=encabezado.oficina_productora,
+                    serie_cod=serie.codigo,
+                    serie_nom=serie.nombre,
+                )
+    except Exception:
+        pass
+
+
+def sincronizar_todo_desde_bd() -> int:
+    """Sincroniza todas las TRD VIGENTES desde la BD hacia catalogo_ccd.json."""
+    from trd.models import EncabezadoTRD
+    vigentes = EncabezadoTRD.objects.filter(estado="VIGENTE").order_by("id")
+    for enc in vigentes:
+        sincronizar_trd_con_catalogo(enc)
+    return vigentes.count()
+
+

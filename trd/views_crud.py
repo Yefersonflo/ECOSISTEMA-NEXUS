@@ -101,6 +101,7 @@ def crear_nueva_version(request, enc_id):
     viejo.save()
     
     messages.success(request, "Nueva versión creada exitosamente.")
+    catalogo_ccd.sincronizar_trd_con_catalogo(nuevo)
     return redirect('trd:editar_trd', enc_id=nuevo.id)
 
 @login_required
@@ -339,6 +340,13 @@ def agregar_subserie_directa(request, enc_id, serie_id):
         except Exception:
             pass
     
+    catalogo_ccd.registrar_serie_o_subserie_personalizada(
+        nombre_o_prefijo=encabezado.oficina_productora,
+        serie_cod=serie.codigo,
+        serie_nom=serie.nombre,
+        sub_cod=nueva_sub.codigo,
+        sub_nom=nueva_sub.nombre,
+    )
     messages.success(request, f"Subserie '{sub_nom}' agregada exitosamente.")
     return redirect('trd:editar_trd', enc_id=enc_id)
 
@@ -422,6 +430,8 @@ def editar_campo_inline(request, enc_id, item_id):
         messages.success(request, f"{item.nivel} '{item.nombre}' actualizado exitosamente.")
         
     item.save()
+    if (item.nivel or "").strip().upper() in ("SERIE", "SUBSERIE"):
+        catalogo_ccd.sincronizar_trd_con_catalogo(item.encabezado)
     if es_ajax:
         return JsonResponse({"ok": True, "item": _item_to_dict(item)})
     return redirect('trd:editar_trd', enc_id=enc_id)
