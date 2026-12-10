@@ -142,10 +142,10 @@ def ordenar_items_jerarquicamente(items):
     for nodo in arbol:
         if nodo["serie"].id is not None:
             resultado.append(nodo["serie"])
+        resultado.extend(nodo["tipos_directos"])
         for sub_nodo in nodo["subseries"]:
             resultado.append(sub_nodo["subserie"])
             resultado.extend(sub_nodo["tipos"])
-        resultado.extend(nodo["tipos_directos"])
     return resultado
 
 @login_required

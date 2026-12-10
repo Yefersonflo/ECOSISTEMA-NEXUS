@@ -957,7 +957,7 @@
                                 class="px-2.5 py-1.5 bg-emerald-50 hover:bg-emerald-600 text-emerald-700 hover:text-white border border-emerald-200 hover:border-emerald-600 rounded-lg inline-flex items-center gap-1 text-[11px] font-black uppercase transition-all cursor-pointer shadow-xs"
                                 title="Agregar un tipo documental directo a esta serie">
                             <i class="fas fa-file-circle-plus"></i>
-                            <span>+ Tipo</span>
+                            <span>+ Tipo Serie</span>
                         </button>
                         <button type="button" data-item="{{ nodo.serie.to_json }}" @click="abrirModalEditarItem(JSON.parse($el.dataset.item))"
                                 class="px-2.5 py-1.5 bg-indigo-50 border border-indigo-200 text-indigo-700 hover:bg-indigo-600 hover:text-white rounded-lg inline-flex items-center gap-1 text-[11px] font-black uppercase transition-all cursor-pointer shadow-sm">
@@ -985,6 +985,87 @@
                         <p class="italic">{{ nodo.serie.procedimiento }}</p>
                     </div>
                     {% endif %}
+
+                    <!-- Tipos Documentales directos de la Serie (siempre arriba de las subseries) -->
+                    <div class="space-y-3 bg-white p-4 rounded-2xl border border-blue-100"
+                         x-data="tiposRapidoBox()"
+                         x-show="directosAbiertos['{{ nodo.serie.id|default:forloop.counter }}'] || {{ nodo.tipos_directos|length }} > 0 || {{ nodo.subseries|length }} === 0">
+                         <span class="text-[11px] font-black uppercase tracking-wider text-comfaBlue flex items-center gap-1.5">
+                             <i class="fas fa-file-circle-plus text-comfaBlue"></i> Tipos Documentales directos de la Serie (<span x-text="{{ nodo.tipos_directos|length }} + extraTipos.length">{{ nodo.tipos_directos|length }}</span>)
+                         </span>
+
+                         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2" x-show="({{ nodo.tipos_directos|length }} + extraTipos.length) > 0">
+                             {% for td in nodo.tipos_directos %}
+                             <div class="bg-slate-50 border border-slate-200 hover:border-blue-300 rounded-xl p-3 flex items-center justify-between gap-2 shadow-xs transition-all">
+                                 <div class="min-w-0 flex items-center gap-2">
+                                     <span class="w-5 h-5 rounded-md bg-blue-100 text-comfaBlue flex items-center justify-center text-[10px] font-black shrink-0">{{ forloop.counter }}</span>
+                                     <span class="text-xs font-bold text-slate-800 truncate {% if td.es_subtitulo %}underline italic text-indigo-950 font-black{% endif %}" title="{{ td.nombre }}">{{ td.nombre }}</span>
+                                 </div>
+                                 <div class="flex items-center gap-1 shrink-0">
+                                     {% if td.es_subtitulo %}<span class="px-1.5 py-0.5 bg-indigo-100 text-indigo-800 rounded text-[9px] font-black uppercase">Subtítulo</span>{% endif %}
+                                     {% if td.soporte_papel %}<span class="px-1.5 py-0.5 bg-slate-200 text-slate-700 rounded text-[9px] font-black">PAPEL</span>{% endif %}
+                                     {% if td.soporte_electronico %}<span class="px-1.5 py-0.5 bg-blue-100 text-blue-700 rounded text-[9px] font-black">{{td.extensiones|default:'ELEC'}}</span>{% endif %}
+                                     <button type="button" data-item="{{ td.to_json }}" @click="abrirModalEditarItem(JSON.parse($el.dataset.item))" class="text-slate-400 hover:text-indigo-600 p-1.5 cursor-pointer" title="Editar tipo"><i class="fas fa-pen text-xs"></i></button>
+                                     <form method="post" action="{% url 'trd:eliminar_item' enc_id=enc_id item_id=td.id %}" onsubmit="return confirm('¿Eliminar tipo documental?');">
+{% csrf_token %}
+                                         <button type="submit" class="text-slate-400 hover:text-red-600 p-1.5 cursor-pointer" title="Eliminar tipo"><i class="fas fa-trash text-xs"></i></button>
+                                     </form>
+                                 </div>
+                             </div>
+                             {% endfor %}
+                             <template x-for="(td, eIdx) in extraTipos" :key="td.id">
+                                 <div class="bg-emerald-50/50 border border-emerald-200 hover:border-blue-300 rounded-xl p-3 flex items-center justify-between gap-2 shadow-xs transition-all">
+                                     <div class="min-w-0 flex items-center gap-2">
+                                         <span class="w-5 h-5 rounded-md bg-blue-100 text-comfaBlue flex items-center justify-center text-[10px] font-black shrink-0" x-text="{{ nodo.tipos_directos|length }} + eIdx + 1"></span>
+                                         <span class="text-xs font-bold text-slate-800 truncate" :class="td.es_subtitulo ? 'underline italic text-indigo-950 font-black' : ''" :title="td.nombre" x-text="td.nombre"></span>
+                                     </div>
+                                     <div class="flex items-center gap-1 shrink-0">
+                                         <span x-show="td.es_subtitulo" class="px-1.5 py-0.5 bg-indigo-100 text-indigo-800 rounded text-[9px] font-black uppercase">Subtítulo</span>
+                                         <span x-show="td.soporte_papel" class="px-1.5 py-0.5 bg-slate-200 text-slate-700 rounded text-[9px] font-black">PAPEL</span>
+                                         <span x-show="td.soporte_electronico" class="px-1.5 py-0.5 bg-blue-100 text-blue-700 rounded text-[9px] font-black" x-text="td.extensiones || 'ELEC'"></span>
+                                         <button type="button" @click="abrirModalEditarItem(td)" class="text-slate-400 hover:text-indigo-600 p-1.5 cursor-pointer" title="Editar tipo"><i class="fas fa-pen text-xs"></i></button>
+                                         <form method="post" :action="'/trd/{{ enc_id }}/item/' + td.id + '/eliminar'" onsubmit="return confirm('¿Eliminar tipo documental?');">
+                                             <input type="hidden" name="csrfmiddlewaretoken" :value="csrfToken">
+                                             <button type="submit" class="text-slate-400 hover:text-red-600 p-1.5 cursor-pointer" title="Eliminar tipo"><i class="fas fa-trash text-xs"></i></button>
+                                         </form>
+                                     </div>
+                                 </div>
+                             </template>
+                         </div>
+                         <p x-show="({{ nodo.tipos_directos|length }} + extraTipos.length) === 0" class="text-[11px] text-slate-400 italic">No hay tipos documentales directos registrados en esta serie.</p>
+
+                         <!-- Formulario Rápido Directo (guardado instantáneo sin recargar) -->
+                         {% if nodo.serie.id %}
+                         <form method="post" action="/trd/{{ enc_id }}/item/{{ nodo.serie.id }}/agregar_tipo" @submit.prevent="enviar($event)" class="pt-2 border-t border-slate-100 flex flex-wrap sm:flex-nowrap items-center gap-2">
+{% csrf_token %}
+                             <div class="relative flex-1 min-w-[180px]">
+                                 <input type="text" id="input-tipo-serie-{{ nodo.serie.id }}" name="nombre" x-ref="inputNombre" x-model="nuevoNombre" placeholder="➕ Escribe un Tipo Documental directo para la Serie {{ nodo.serie.codigo }} y pulsa Enter..." required
+                                        :class="subtitulo ? 'underline italic font-bold text-slate-900 bg-indigo-50/40' : 'font-bold text-slate-800'"
+                                        class="w-full px-3 py-1.5 bg-slate-50 focus:bg-white border border-slate-300 focus:border-comfaBlue rounded-xl text-xs placeholder-slate-400 outline-none shadow-2xs transition-all">
+                             </div>
+                             <div class="flex items-center gap-2 shrink-0 bg-slate-50 px-2 py-1 border border-slate-200 rounded-xl">
+                                 <label class="inline-flex items-center gap-1 text-[11px] font-black text-slate-700 cursor-pointer">
+                                     <input type="checkbox" name="soporte_papel" value="1" x-model="papel" class="w-3.5 h-3.5 accent-comfaBlue rounded">
+                                     <span>Papel</span>
+                                 </label>
+                                 <label class="inline-flex items-center gap-1 text-[11px] font-black text-slate-700 cursor-pointer">
+                                     <input type="checkbox" name="soporte_electronico" value="1" x-model="elec" class="w-3.5 h-3.5 accent-comfaBlue rounded">
+                                     <span>Elec.</span>
+                                 </label>
+                                 <label class="inline-flex items-center gap-1 text-[11px] font-black text-indigo-700 cursor-pointer ml-1">
+                                     <input type="checkbox" name="es_subtitulo" value="1" x-model="subtitulo" class="w-3.5 h-3.5 accent-indigo-600 rounded">
+                                     <span>Subtítulo</span>
+                                 </label>
+                                 <input type="text" x-show="elec" name="extensiones" x-model="ext" placeholder=".pdf" class="w-12 px-1 py-0.5 text-[10px] border border-slate-300 rounded font-mono">
+                             </div>
+                             <button type="submit" :disabled="guardando"
+                                     class="px-3.5 py-2 bg-comfaBlue hover:bg-[#003a6b] disabled:opacity-60 text-white rounded-xl text-xs font-black uppercase tracking-wider transition-all shadow-xs flex items-center gap-1 cursor-pointer shrink-0">
+                                 <i class="fas" :class="guardando ? 'fa-spinner fa-spin' : 'fa-plus'"></i>
+                                 <span x-text="guardando ? 'Guardando...' : 'Agregar'">Agregar</span>
+                             </button>
+                         </form>
+                         {% endif %}
+                    </div>
 
                     <!-- Si tiene Subseries -->
                     {% if nodo.subseries %}
@@ -1175,87 +1256,6 @@
                     </div>
                     {% endif %}
 
-                    <!-- Tipos Documentales directos de la Serie (disponible en TODAS las series) -->
-                    <div class="space-y-3 bg-white p-4 rounded-2xl border border-blue-100"
-                         x-data="tiposRapidoBox()"
-                         x-show="directosAbiertos['{{ nodo.serie.id|default:forloop.counter }}'] || {{ nodo.tipos_directos|length }} > 0 || {{ nodo.subseries|length }} === 0">
-                         <span class="text-[11px] font-black uppercase tracking-wider text-comfaBlue flex items-center gap-1.5">
-                             <i class="fas fa-file-circle-plus text-comfaBlue"></i> Tipos Documentales de la Serie (<span x-text="{{ nodo.tipos_directos|length }} + extraTipos.length">{{ nodo.tipos_directos|length }}</span>)
-                         </span>
-
-                         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2" x-show="({{ nodo.tipos_directos|length }} + extraTipos.length) > 0">
-                             {% for td in nodo.tipos_directos %}
-                             <div class="bg-slate-50 border border-slate-200 hover:border-blue-300 rounded-xl p-3 flex items-center justify-between gap-2 shadow-xs transition-all">
-                                 <div class="min-w-0 flex items-center gap-2">
-                                     <span class="w-5 h-5 rounded-md bg-blue-100 text-comfaBlue flex items-center justify-center text-[10px] font-black shrink-0">{{ forloop.counter }}</span>
-                                     <span class="text-xs font-bold text-slate-800 truncate {% if td.es_subtitulo %}underline italic text-indigo-950 font-black{% endif %}" title="{{ td.nombre }}">{{ td.nombre }}</span>
-                                 </div>
-                                 <div class="flex items-center gap-1 shrink-0">
-                                     {% if td.es_subtitulo %}<span class="px-1.5 py-0.5 bg-indigo-100 text-indigo-800 rounded text-[9px] font-black uppercase">Subtítulo</span>{% endif %}
-                                     {% if td.soporte_papel %}<span class="px-1.5 py-0.5 bg-slate-200 text-slate-700 rounded text-[9px] font-black">PAPEL</span>{% endif %}
-                                     {% if td.soporte_electronico %}<span class="px-1.5 py-0.5 bg-blue-100 text-blue-700 rounded text-[9px] font-black">{{td.extensiones|default:'ELEC'}}</span>{% endif %}
-                                     <button type="button" data-item="{{ td.to_json }}" @click="abrirModalEditarItem(JSON.parse($el.dataset.item))" class="text-slate-400 hover:text-indigo-600 p-1.5 cursor-pointer" title="Editar tipo"><i class="fas fa-pen text-xs"></i></button>
-                                     <form method="post" action="{% url 'trd:eliminar_item' enc_id=enc_id item_id=td.id %}" onsubmit="return confirm('¿Eliminar tipo documental?');">
-{% csrf_token %}
-                                         <button type="submit" class="text-slate-400 hover:text-red-600 p-1.5 cursor-pointer" title="Eliminar tipo"><i class="fas fa-trash text-xs"></i></button>
-                                     </form>
-                                 </div>
-                             </div>
-                             {% endfor %}
-                             <template x-for="(td, eIdx) in extraTipos" :key="td.id">
-                                 <div class="bg-emerald-50/50 border border-emerald-200 hover:border-blue-300 rounded-xl p-3 flex items-center justify-between gap-2 shadow-xs transition-all">
-                                     <div class="min-w-0 flex items-center gap-2">
-                                         <span class="w-5 h-5 rounded-md bg-blue-100 text-comfaBlue flex items-center justify-center text-[10px] font-black shrink-0" x-text="{{ nodo.tipos_directos|length }} + eIdx + 1"></span>
-                                         <span class="text-xs font-bold text-slate-800 truncate" :class="td.es_subtitulo ? 'underline italic text-indigo-950 font-black' : ''" :title="td.nombre" x-text="td.nombre"></span>
-                                     </div>
-                                     <div class="flex items-center gap-1 shrink-0">
-                                         <span x-show="td.es_subtitulo" class="px-1.5 py-0.5 bg-indigo-100 text-indigo-800 rounded text-[9px] font-black uppercase">Subtítulo</span>
-                                         <span x-show="td.soporte_papel" class="px-1.5 py-0.5 bg-slate-200 text-slate-700 rounded text-[9px] font-black">PAPEL</span>
-                                         <span x-show="td.soporte_electronico" class="px-1.5 py-0.5 bg-blue-100 text-blue-700 rounded text-[9px] font-black" x-text="td.extensiones || 'ELEC'"></span>
-                                         <button type="button" @click="abrirModalEditarItem(td)" class="text-slate-400 hover:text-indigo-600 p-1.5 cursor-pointer" title="Editar tipo"><i class="fas fa-pen text-xs"></i></button>
-                                         <form method="post" :action="'/trd/{{ enc_id }}/item/' + td.id + '/eliminar'" onsubmit="return confirm('¿Eliminar tipo documental?');">
-                                             <input type="hidden" name="csrfmiddlewaretoken" :value="csrfToken">
-                                             <button type="submit" class="text-slate-400 hover:text-red-600 p-1.5 cursor-pointer" title="Eliminar tipo"><i class="fas fa-trash text-xs"></i></button>
-                                         </form>
-                                     </div>
-                                 </div>
-                             </template>
-                         </div>
-                         <p x-show="({{ nodo.tipos_directos|length }} + extraTipos.length) === 0" class="text-[11px] text-slate-400 italic">No hay tipos documentales directos registrados en esta serie.</p>
-
-                         <!-- Formulario Rápido Directo (guardado instantáneo sin recargar) -->
-                         {% if nodo.serie.id %}
-                         <form method="post" action="/trd/{{ enc_id }}/item/{{ nodo.serie.id }}/agregar_tipo" @submit.prevent="enviar($event)" class="pt-2 border-t border-slate-100 flex flex-wrap sm:flex-nowrap items-center gap-2">
-{% csrf_token %}
-                             <div class="relative flex-1 min-w-[180px]">
-                                 <input type="text" id="input-tipo-serie-{{ nodo.serie.id }}" name="nombre" x-ref="inputNombre" x-model="nuevoNombre" placeholder="➕ Escribe un Tipo Documental para esta Serie y pulsa Enter..." required
-                                        :class="subtitulo ? 'underline italic font-bold text-slate-900 bg-indigo-50/40' : 'font-bold text-slate-800'"
-                                        class="w-full px-3 py-1.5 bg-slate-50 focus:bg-white border border-slate-300 focus:border-comfaBlue rounded-xl text-xs placeholder-slate-400 outline-none shadow-2xs transition-all">
-                             </div>
-                             <div class="flex items-center gap-2 shrink-0 bg-slate-50 px-2 py-1 border border-slate-200 rounded-xl">
-                                 <label class="inline-flex items-center gap-1 text-[11px] font-black text-slate-700 cursor-pointer">
-                                     <input type="checkbox" name="soporte_papel" value="1" x-model="papel" class="w-3.5 h-3.5 accent-comfaBlue rounded">
-                                     <span>Papel</span>
-                                 </label>
-                                 <label class="inline-flex items-center gap-1 text-[11px] font-black text-slate-700 cursor-pointer">
-                                     <input type="checkbox" name="soporte_electronico" value="1" x-model="elec" class="w-3.5 h-3.5 accent-comfaBlue rounded">
-                                     <span>Elec.</span>
-                                 </label>
-                                 <label class="inline-flex items-center gap-1 text-[11px] font-black text-indigo-700 cursor-pointer ml-1">
-                                     <input type="checkbox" name="es_subtitulo" value="1" x-model="subtitulo" class="w-3.5 h-3.5 accent-indigo-600 rounded">
-                                     <span>Subtítulo</span>
-                                 </label>
-                                 <input type="text" x-show="elec" name="extensiones" x-model="ext" placeholder=".pdf" class="w-12 px-1 py-0.5 text-[10px] border border-slate-300 rounded font-mono">
-                             </div>
-                             <button type="submit" :disabled="guardando"
-                                     class="px-3.5 py-2 bg-comfaBlue hover:bg-[#003a6b] disabled:opacity-60 text-white rounded-xl text-xs font-black uppercase tracking-wider transition-all shadow-xs flex items-center gap-1 cursor-pointer shrink-0">
-                                 <i class="fas" :class="guardando ? 'fa-spinner fa-spin' : 'fa-plus'"></i>
-                                 <span x-text="guardando ? 'Guardando...' : 'Agregar'">Agregar</span>
-                             </button>
-                         </form>
-                         {% endif %}
-                    </div>
-
                     {% if not nodo.subseries and not nodo.tipos_directos %}
                     <div class="p-4 text-center bg-white rounded-xl border border-dashed border-slate-300 text-slate-400 text-xs font-bold">
                         Esta serie no tiene subseries ni tipos documentales agregados aún.
@@ -1373,6 +1373,41 @@
                                 {% endif %}
                             </tr>
 
+                            <!-- ================= TIPOS DIRECTOS DE LA SERIE ================= -->
+                            {% if nodo.tipos_directos %}
+                                {% for td in nodo.tipos_directos %}
+                                <tr class="hover:bg-blue-50/30 text-slate-700 transition-colors border-t border-slate-100">
+                                    <td class="py-1.5 px-3 text-center text-slate-300 text-xs border-r border-slate-200">&mdash;</td>
+                                    <td class="py-1.5 px-4 pl-12 text-xs font-medium text-slate-700 border-r border-slate-200">
+                                        <div class="flex items-center gap-1.5">
+                                            <span class="text-slate-400 text-xs">&bull;</span>
+                                            {% if td.es_subtitulo %}
+                                                <span class="underline italic font-bold text-indigo-950">{{ td.nombre }}</span>
+                                            {% else %}
+                                                <span>{{ td.nombre }}</span>
+                                            {% endif %}
+                                        </div>
+                                    </td>
+                                    <td class="py-1.5 px-2 text-center border-r border-slate-200 text-[9px] font-bold">
+                                        {% if td.soporte_papel and td.soporte_electronico %}
+                                            <span class="px-1.5 py-0.5 bg-slate-100 text-slate-600 rounded">P + E</span>
+                                        {% elif td.soporte_electronico %}
+                                            <span class="px-1.5 py-0.5 bg-blue-50 text-comfaBlue rounded font-mono">{{td.extensiones|default:'.pdf'}}</span>
+                                        {% elif td.soporte_papel %}
+                                            <span class="px-1.5 py-0.5 bg-slate-100 text-slate-600 rounded">Papel</span>
+                                        {% else %}-{% endif %}
+                                    </td>
+                                    <td class="py-1.5 px-2 text-center text-slate-300 text-xs border-r border-slate-200">&mdash;</td>
+                                    <td class="py-1.5 px-2 text-center text-slate-300 text-xs border-r border-slate-200">&mdash;</td>
+                                    <td class="py-1.5 px-2 text-center text-slate-300 text-xs border-r border-slate-200">&mdash;</td>
+                                    <td class="py-1.5 px-2 text-center text-slate-300 text-xs border-r border-slate-200">&mdash;</td>
+                                    <td class="py-1.5 px-2 text-center text-slate-300 text-xs border-r border-slate-200">&mdash;</td>
+                                    <td class="py-1.5 px-2 text-center text-slate-300 text-xs border-r border-slate-200">&mdash;</td>
+                                    <td class="py-1.5 px-4 text-slate-300 text-center text-xs">&mdash;</td>
+                                </tr>
+                                {% endfor %}
+                            {% endif %}
+
                             <!-- ================= FILAS DE SUBSERIES ================= -->
                             {% if nodo.subseries %}
                                 {% for sub_item in nodo.subseries %}
@@ -1436,41 +1471,6 @@
                                     <td class="py-1.5 px-4 text-slate-300 text-center text-xs">&mdash;</td>
                                 </tr>
                                 {% endfor %}
-                                {% endfor %}
-                            {% endif %}
-
-                            <!-- ================= TIPOS DIRECTOS DE SERIE SIMPLE ================= -->
-                            {% if nodo.tipos_directos %}
-                                {% for td in nodo.tipos_directos %}
-                                <tr class="hover:bg-blue-50/30 text-slate-700 transition-colors border-t border-slate-100">
-                                    <td class="py-1.5 px-3 text-center text-slate-300 text-xs border-r border-slate-200">&mdash;</td>
-                                    <td class="py-1.5 px-4 pl-12 text-xs font-medium text-slate-700 border-r border-slate-200">
-                                        <div class="flex items-center gap-1.5">
-                                            <span class="text-slate-400 text-xs">&bull;</span>
-                                            {% if td.es_subtitulo %}
-                                                <span class="underline italic font-bold text-indigo-950">{{ td.nombre }}</span>
-                                            {% else %}
-                                                <span>{{ td.nombre }}</span>
-                                            {% endif %}
-                                        </div>
-                                    </td>
-                                    <td class="py-1.5 px-2 text-center border-r border-slate-200 text-[9px] font-bold">
-                                        {% if td.soporte_papel and td.soporte_electronico %}
-                                            <span class="px-1.5 py-0.5 bg-slate-100 text-slate-600 rounded">P + E</span>
-                                        {% elif td.soporte_electronico %}
-                                            <span class="px-1.5 py-0.5 bg-blue-50 text-comfaBlue rounded font-mono">{{td.extensiones|default:'.pdf'}}</span>
-                                        {% elif td.soporte_papel %}
-                                            <span class="px-1.5 py-0.5 bg-slate-100 text-slate-600 rounded">Papel</span>
-                                        {% else %}-{% endif %}
-                                    </td>
-                                    <td class="py-1.5 px-2 text-center text-slate-300 text-xs border-r border-slate-200">&mdash;</td>
-                                    <td class="py-1.5 px-2 text-center text-slate-300 text-xs border-r border-slate-200">&mdash;</td>
-                                    <td class="py-1.5 px-2 text-center text-slate-300 text-xs border-r border-slate-200">&mdash;</td>
-                                    <td class="py-1.5 px-2 text-center text-slate-300 text-xs border-r border-slate-200">&mdash;</td>
-                                    <td class="py-1.5 px-2 text-center text-slate-300 text-xs border-r border-slate-200">&mdash;</td>
-                                    <td class="py-1.5 px-2 text-center text-slate-300 text-xs border-r border-slate-200">&mdash;</td>
-                                    <td class="py-1.5 px-4 text-slate-300 text-center text-xs">&mdash;</td>
-                                </tr>
                                 {% endfor %}
                             {% endif %}
                             {% endfor %}
